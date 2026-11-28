@@ -36,6 +36,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,6 +61,7 @@ import com.lovelev.mediadock.R
 import com.lovelev.mediadock.data.log.AppLog
 import com.lovelev.mediadock.ui.common.rememberHapticTick
 import com.lovelev.mediadock.ui.formatClock
+import com.lovelev.mediadock.ui.theme.tabularNumbers
 import java.util.Locale
 
 /**
@@ -137,7 +139,13 @@ internal fun PlayerControls(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.32f)),
+            ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回", tint = Color.White)
             }
             Text(
@@ -150,7 +158,13 @@ internal fun PlayerControls(
             )
 
             Box {
-                IconButton(onClick = { moreExpanded = true }, modifier = Modifier.size(40.dp)) {
+                IconButton(
+                    onClick = { moreExpanded = true },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.32f)),
+                ) {
                     Icon(Icons.Filled.MoreHoriz, "更多", tint = Color.White)
                 }
                 // 更多：字幕 / 音轨 / 详细信息 / 截图（都在这里，顶部就不挤了）
@@ -312,18 +326,23 @@ internal fun PlayerControls(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BarIconButton(
+                Surface(
                     onClick = {
                         AppLog.d("player", "play/pause tapped (isPlaying=${controller.isPlaying})")
                         if (controller.isPlaying) controller.pause() else controller.play()
                     },
+                    shape = CircleShape,
+                    color = Color.White,
+                    modifier = Modifier.size(48.dp),
                 ) {
-                    Icon(
-                        imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (playing) "暂停" else "播放",
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp),
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (playing) "暂停" else "播放",
+                            tint = Color.Black,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
 
@@ -365,17 +384,26 @@ internal fun PlayerControls(
                 Text(
                     text = "${formatClock(position)} / " +
                         if (duration > 0L) formatClock(duration) else "--:--",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White.copy(alpha = 0.88f),
+                    style = MaterialTheme.typography.labelMedium.tabularNumbers(),
                 )
                 Spacer(Modifier.weight(1f))
 
                 Box {
-                    TextButton(onClick = {
-                        AppLog.d("player", "speed tapped")
-                        speedExpanded = true
-                    }) {
-                        Text(text = speedLabel(speed), color = Color.White)
+                    Surface(shape = CircleShape, color = Color.Black.copy(alpha = 0.35f)) {
+                        TextButton(
+                            onClick = {
+                                AppLog.d("player", "speed tapped")
+                                speedExpanded = true
+                            },
+                            contentPadding = PaddingValues(horizontal = 14.dp),
+                        ) {
+                            Text(
+                                text = speedLabel(speed),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                            )
+                        }
                     }
                     DropdownMenu(expanded = speedExpanded, onDismissRequest = { speedExpanded = false }) {
                         SPEEDS.forEach { value ->

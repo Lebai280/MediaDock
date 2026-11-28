@@ -12,6 +12,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.lovelev.mediadock.core.data.WorkCard
 import com.lovelev.mediadock.data.local.MediaItemEntity
+import com.lovelev.mediadock.data.local.Playlist
 import com.lovelev.mediadock.data.local.TitleDetail
 import com.lovelev.mediadock.data.repo.DetailFillState
 import com.lovelev.mediadock.data.repo.ScanState
@@ -33,6 +34,28 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
     val scan: StateFlow<ScanState> = container.library.scan
     val scrape: StateFlow<ScrapeState> = container.library.scrape
     val fill: StateFlow<DetailFillState> = container.details.fill
+
+    /** 网络可用性：离线时首页给一条提示，但继续显示库里已有的内容。 */
+    val online: StateFlow<Boolean> = container.network.online
+
+    /** 海报长按菜单用：片单列表 + 收藏/片单动作。 */
+    val playlists: StateFlow<List<Playlist>> = container.playlists.playlists()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** 实时收藏集合：菜单里的「收藏 / 取消收藏」以此为准，不用分页快照。 */
+    val favoritePaths: StateFlow<Set<String>> = container.favorites.observePaths()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    suspend fun toggleFavorite(path: String) = container.favorites.toggle(path)
+
+    suspend fun addToPlaylist(playlistId: Long, path: String) =
+        container.playlists.add(playlistId, path)
+
+    suspend fun createPlaylistAndAdd(name: String, path: String): Long {
+        val id = container.playlists.create(name)
+        container.playlists.add(id, path)
+        return id
+    }
 
     /** 海报墙：works 分页，不再把全库条目读进内存分组。 */
     val wall: Flow<PagingData<WorkCard>> =

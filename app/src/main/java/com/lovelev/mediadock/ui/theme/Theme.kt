@@ -2,83 +2,144 @@ package com.lovelev.mediadock.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * 配色取用户自己站点（星屿）那颗柠檬绿。
+ * 强调色主题。
  *
- * 关键取舍：**亮柠檬绿不能当文字用** —— 它在浅底上几乎看不见（对比度 1.5:1），
- * 但当作「填充按钮的底色 + 深色字」非常好看（用户站点那个「随机开一站」就是）。
- * 所以两个角色分开：
- *  - `primary`：亮柠檬绿，给填充按钮、进度条这类**色块**用，配 `onPrimary` 深色字。
- *  - `tertiary`：深一档的橄榄绿，给**文字**用（设置页的分组标题、详情页当前集高亮）。
- * 颜色改完记得跑一下对比度（见 WORKLOG 里那段脚本），不得仅凭视觉判断。
+ * 设计原则（参考 Plex 2025 / Netflix billboard / Watcha 暗色规范）：
+ *  **内容负责颜色，界面负责退让**。背景近黑、卡片靠亮度分层而不是描边，
+ *  唯一饱和色只用在可交互状态（进度、选中、主按钮）。
  */
-private val Lime = Color(0xFFC4E04F)
-private val LimeInk = Color(0xFF1A1C10)
+enum class AccentTheme { LIME, NEUTRAL }
 
-private val DarkColors = darkColorScheme(
-    primary = Lime,
-    onPrimary = LimeInk,
-    primaryContainer = Color(0xFF3A4200),
-    onPrimaryContainer = Color(0xFFE6F5A8),
-    // 深色底上亮柠檬绿本身就是可读的（对比度足够），文字直接用 primary 那一档
-    tertiary = Lime,
-    onTertiary = LimeInk,
-    background = Color(0xFF131417),
-    onBackground = Color(0xFFECECE9),
-    surface = Color(0xFF1B1C1F),
-    onSurface = Color(0xFFECECE9),
-    surfaceVariant = Color(0xFF26272B),
-    onSurfaceVariant = Color(0xFFA8A9AD),
-    outline = Color(0xFF3A3B40),
-    // 深色下阴影几乎不可见，层次靠 tonal 面色区分；显式给出，避免 M3 默认中性色与本配色打架
-    outlineVariant = Color(0xFF2E2F33),
-    surfaceContainerLowest = Color(0xFF0E0F11),
-    surfaceContainerLow = Color(0xFF17181B),
-    surfaceContainer = Color(0xFF1B1C1F),
-    surfaceContainerHigh = Color(0xFF222327),
-    surfaceContainerHighest = Color(0xFF2A2B30),
+internal val LocalAccentTheme = staticCompositionLocalOf { AccentTheme.LIME }
+
+/** 强调色切换入口；由 MainActivity 提供，设置页调用。 */
+internal val LocalAccentSetter = staticCompositionLocalOf<((AccentTheme) -> Unit)?> { null }
+
+private data class AccentPalette(
+    val primary: Color,
+    val onPrimary: Color,
+    val primaryContainerDark: Color,
+    val onPrimaryContainerDark: Color,
+    val primaryContainerLight: Color,
+    val onPrimaryContainerLight: Color,
+    val tertiaryDark: Color,
+    val tertiaryLight: Color,
 )
 
-private val LightColors = lightColorScheme(
-    primary = Lime,
-    onPrimary = LimeInk,
-    primaryContainer = Color(0xFFEDF7C8),
-    onPrimaryContainer = Color(0xFF2B3300),
-    // 浅底上要用深一档的绿才读得出来（#5A7200 对白卡 5.47:1、对浅灰卡 4.74:1，都过 4.5）
-    tertiary = Color(0xFF5A7200),
-    onTertiary = Color.White,
-    background = Color(0xFFF6F6F3),
-    onBackground = Color(0xFF17181A),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF17181A),
-    surfaceVariant = Color(0xFFEFEFEA),
-    onSurfaceVariant = Color(0xFF5F6063),
-    outline = Color(0xFFE1E1DB),
-    outlineVariant = Color(0xFFE4E4DE),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF7F7F4),
-    surfaceContainer = Color(0xFFF1F1EC),
-    surfaceContainerHigh = Color(0xFFEBEBE5),
-    surfaceContainerHighest = Color(0xFFE5E5DF),
+private val LimeAccent = AccentPalette(
+    primary = Color(0xFFC4E04F),
+    onPrimary = Color(0xFF14160A),
+    primaryContainerDark = Color(0xFF2C3405),
+    onPrimaryContainerDark = Color(0xFFE9F7A8),
+    primaryContainerLight = Color(0xFFEDF7C8),
+    onPrimaryContainerLight = Color(0xFF2B3300),
+    tertiaryDark = Color(0xFFC4E04F),
+    tertiaryLight = Color(0xFF4E6400),
 )
 
-/**
- * 整体圆角比 M3 默认再圆一档（用户要求「稍微圆润一些」）：
- * 默认是 8 / 12 / 16 / 28，这里放大到 10 / 12 / 18 / 24 / 30。
- * 卡片、对话框、菜单、按钮都吃这套，改一处全局生效。
- */
+private val NeutralAccent = AccentPalette(
+    primary = Color(0xFF7D95FF),
+    onPrimary = Color(0xFF0A1130),
+    primaryContainerDark = Color(0xFF1E2A5C),
+    onPrimaryContainerDark = Color(0xFFDCE3FF),
+    primaryContainerLight = Color(0xFFE2E8FF),
+    onPrimaryContainerLight = Color(0xFF101A44),
+    tertiaryDark = Color(0xFFAAB9FF),
+    tertiaryLight = Color(0xFF3350C8),
+)
+
+private fun paletteOf(accent: AccentTheme): AccentPalette = when (accent) {
+    AccentTheme.LIME -> LimeAccent
+    AccentTheme.NEUTRAL -> NeutralAccent
+}
+
+/** 影院深色：近黑底，面色只差一档亮度；海报自己就是颜色。 */
+private fun darkColors(accent: AccentTheme): ColorScheme {
+    val p = paletteOf(accent)
+    return darkColorScheme(
+        primary = p.primary,
+        onPrimary = p.onPrimary,
+        primaryContainer = p.primaryContainerDark,
+        onPrimaryContainer = p.onPrimaryContainerDark,
+        secondary = Color(0xFFB9BAC1),
+        onSecondary = Color(0xFF14151A),
+        secondaryContainer = Color(0xFF24252A),
+        onSecondaryContainer = Color(0xFFE6E6E8),
+        tertiary = p.tertiaryDark,
+        onTertiary = p.onPrimary,
+        background = Color(0xFF0A0A0B),
+        onBackground = Color(0xFFF2F2F0),
+        surface = Color(0xFF101012),
+        onSurface = Color(0xFFF2F2F0),
+        surfaceVariant = Color(0xFF1A1B1E),
+        onSurfaceVariant = Color(0xFF9B9CA3),
+        surfaceTint = Color.Transparent,
+        outline = Color(0xFF2E2F34),
+        outlineVariant = Color(0xFF232428),
+        surfaceContainerLowest = Color(0xFF08080A),
+        surfaceContainerLow = Color(0xFF121214),
+        surfaceContainer = Color(0xFF161618),
+        surfaceContainerHigh = Color(0xFF1C1D20),
+        surfaceContainerHighest = Color(0xFF232428),
+        error = Color(0xFFFF8A80),
+        onError = Color(0xFF2A0B08),
+        errorContainer = Color(0xFF3B1210),
+        onErrorContainer = Color(0xFFFFDAD5),
+    )
+}
+
+/** 纸张浅色：暖白底、墨色字，强调色只出现在交互元素上。 */
+private fun lightColors(accent: AccentTheme): ColorScheme {
+    val p = paletteOf(accent)
+    return lightColorScheme(
+        primary = p.primary,
+        onPrimary = Color(0xFF17190B),
+        primaryContainer = p.primaryContainerLight,
+        onPrimaryContainer = p.onPrimaryContainerLight,
+        secondary = Color(0xFF5B5C63),
+        onSecondary = Color.White,
+        secondaryContainer = Color(0xFFECEBE6),
+        onSecondaryContainer = Color(0xFF1A1B1F),
+        tertiary = p.tertiaryLight,
+        onTertiary = Color.White,
+        background = Color(0xFFF7F6F2),
+        onBackground = Color(0xFF141418),
+        surface = Color(0xFFFFFFFF),
+        onSurface = Color(0xFF141418),
+        surfaceVariant = Color(0xFFEDECE6),
+        onSurfaceVariant = Color(0xFF616269),
+        surfaceTint = Color.Transparent,
+        outline = Color(0xFFD8D7D0),
+        outlineVariant = Color(0xFFE5E4DE),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFFAF9F6),
+        surfaceContainer = Color(0xFFF2F1EC),
+        surfaceContainerHigh = Color(0xFFECEBE5),
+        surfaceContainerHighest = Color(0xFFE6E5DF),
+        error = Color(0xFFB3261E),
+        onError = Color.White,
+        errorContainer = Color(0xFFF9DEDC),
+        onErrorContainer = Color(0xFF410E0B),
+    )
+}
+
 private val MediaDockShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
+    extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(18.dp),
     large = RoundedCornerShape(24.dp),
@@ -86,28 +147,42 @@ private val MediaDockShapes = Shapes(
 )
 
 /**
- * 中文字形比拉丁字母方正，M3 默认给标题加的 0.1–0.15sp 字距会让中文看起来「散」。
- * 标题与标签统一收成 0，正文保持默认。
+ * 字号阶梯（参照流媒体应用的常见比例）：
+ *  display 34 / headline 30 / title 22 / body 15 / label 12。
+ * 中文全档字距归零；卡片标题 14 用 bodyMedium。
  */
 private val AppTypography = Typography().let { base ->
     base.copy(
-        headlineSmall = base.headlineSmall.copy(letterSpacing = 0.sp),
-        titleLarge = base.titleLarge.copy(letterSpacing = 0.sp),
-        titleMedium = base.titleMedium.copy(letterSpacing = 0.sp),
-        titleSmall = base.titleSmall.copy(letterSpacing = 0.sp),
-        labelLarge = base.labelLarge.copy(letterSpacing = 0.sp),
+        displayLarge = base.displayLarge.copy(fontSize = 44.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
+        displayMedium = base.displayMedium.copy(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
+        displaySmall = base.displaySmall.copy(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
+        headlineLarge = base.headlineLarge.copy(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
+        headlineMedium = base.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp),
+        headlineSmall = base.headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        titleLarge = base.titleLarge.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        titleMedium = base.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        titleSmall = base.titleSmall.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+        bodyLarge = base.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.sp),
+        bodyMedium = base.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.sp),
+        bodySmall = base.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp),
+        labelLarge = base.labelLarge.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
+        labelMedium = base.labelMedium.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp),
+        labelSmall = base.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp),
     )
 }
 
 @Composable
 fun MediaDockTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    accent: AccentTheme = AccentTheme.LIME,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        shapes = MediaDockShapes,
-        typography = AppTypography,
-        content = content,
-    )
+    CompositionLocalProvider(LocalAccentTheme provides accent) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) darkColors(accent) else lightColors(accent),
+            shapes = MediaDockShapes,
+            typography = AppTypography,
+            content = content,
+        )
+    }
 }

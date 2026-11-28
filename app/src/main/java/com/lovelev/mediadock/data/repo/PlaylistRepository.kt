@@ -15,6 +15,9 @@ class PlaylistRepository(
 
     fun playlists(): Flow<List<Playlist>> = db.playlistDao().observeAll()
 
+    /** 一次性快照，用于删除前留存（撤销）。 */
+    suspend fun snapshot(): List<Playlist> = db.playlistDao().all()
+
     fun itemCount(id: Long): Flow<Int> = db.playlistDao().observeCount(id)
 
     fun items(id: Long): Flow<List<PlaylistItem>> = db.playlistDao().observeItems(id)

@@ -5,6 +5,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.lovelev.mediadock.data.prefs.AccentChoice
+import com.lovelev.mediadock.data.prefs.ListDensity
+import com.lovelev.mediadock.data.prefs.PlaybackSettingsStore
 import com.lovelev.mediadock.di.AppContainer
 import com.lovelev.mediadock.ui.nav.initialRoute
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +33,24 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _startRoute = MutableStateFlow<String?>(null)
     val startRoute: StateFlow<String?> = _startRoute.asStateFlow()
+
+    private val settings = PlaybackSettingsStore(container.appContext)
+
+    private val _listDensity = MutableStateFlow(settings.listDensity())
+    val listDensity: StateFlow<ListDensity> = _listDensity.asStateFlow()
+
+    private val _accent = MutableStateFlow(settings.accentChoice())
+    val accent: StateFlow<AccentChoice> = _accent.asStateFlow()
+
+    fun setAccent(choice: AccentChoice) {
+        settings.setAccentChoice(choice)
+        _accent.value = choice
+    }
+
+    fun setListDensity(density: ListDensity) {
+        settings.setListDensity(density)
+        _listDensity.value = density
+    }
 
     init {
         viewModelScope.launch {

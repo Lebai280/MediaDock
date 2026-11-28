@@ -1,5 +1,6 @@
 package com.lovelev.mediadock.ui.source
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,25 +13,38 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Context.CLIPBOARD_SERVICE
+import com.lovelev.mediadock.R
 import com.lovelev.mediadock.core.model.SourceType
+import com.lovelev.mediadock.ui.common.PageHeader
 
 @Composable
 fun AddSourceScreen(
@@ -41,6 +55,10 @@ fun AddSourceScreen(
     val running = vm.state is TestState.Running
     val blocked = (vm.state as? TestState.Failure)?.retryBlocked == true
     val context = LocalContext.current
+    var passwordVisible by remember { mutableStateOf(false) }
+    var attempted by remember { mutableStateOf(false) }
+    // URL 必填；失焦或点过测试后再标红，不在输入过程中打断
+    val urlMissing = attempted && vm.url.isBlank()
 
     // **自动识别、自动填入**：进这个页面时读取剪贴板，像分享配置就直接填好。
     // 每个 ViewModel 只应用一次，旋屏重建不会覆盖用户已改的输入。
@@ -55,16 +73,18 @@ fun AddSourceScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            if (vm.editingId != null) {
-                "编辑 ${typeLabel(vm.type)} 数据源"
+        PageHeader(
+            title = if (vm.editingId != null) {
+                "编辑 ${typeLabel(vm.type)}"
             } else {
-                "添加 ${typeLabel(vm.type)} 数据源"
+                "添加 ${typeLabel(vm.type)}"
             },
-            style = MaterialTheme.typography.headlineSmall,
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        ) {
             SourceType.entries
                 .filter { it != SourceType.LOCAL }
                 .forEach { type ->
@@ -102,7 +122,7 @@ fun AddSourceScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        OutlinedTextField(
+        if (vm.type != SourceType.QUARK) OutlinedTextField(
             value = vm.url,
             onValueChange = vm::editUrl,
             label = {
@@ -124,6 +144,13 @@ fun AddSourceScreen(
                 )
             },
             singleLine = true,
+            isError = urlMissing,
+            supportingText = if (urlMissing) {
+                { Text("填服务器地址") }
+            } else {
+                null
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -138,25 +165,65 @@ fun AddSourceScreen(
             )
         }
 
-        OutlinedTextField(
+        if (vm.type != SourceType.QUARK) OutlinedTextField(
             value = vm.username,
             onValueChange = vm::editUsername,
             label = { Text("用户名") },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),
         )
 
         OutlinedTextField(
             value = vm.password,
             onValueChange = vm::editPassword,
-            label = { Text("密码") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            label = {
+                Text(
+                    if (vm.type == SourceType.QUARK) {
+                        stringResource(R.string.source_quark_cookie_label)
+                    } else {
+                        "密码"
+                    },
+                )
+            },
+            placeholder = if (vm.type == SourceType.QUARK) {
+                { Text(stringResource(R.string.source_quark_cookie_hint)) }
+            } else {
+                null
+            },
+            singleLine = vm.type != SourceType.QUARK,
+            minLines = if (vm.type == SourceType.QUARK) 3 else 1,
+            maxLines = if (vm.type == SourceType.QUARK) 5 else 1,
+            visualTransformation = if (vm.type == SourceType.QUARK || passwordVisible) {
+                VisualTransformation.None
+            } else {
+                PasswordVisualTransformation()
+            },
+            keyboardOptions = if (vm.type == SourceType.QUARK) {
+                KeyboardOptions.Default
+            } else {
+                KeyboardOptions(keyboardType = KeyboardType.Password)
+            },
+            trailingIcon = if (vm.type == SourceType.QUARK) {
+                null
+            } else {
+                {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            imageVector = if (passwordVisible) {
+                                Icons.Filled.VisibilityOff
+                            } else {
+                                Icons.Filled.Visibility
+                            },
+                            contentDescription = if (passwordVisible) "隐藏密码" else "显示密码",
+                        )
+                    }
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
         )
 
-        if (vm.type == SourceType.WEBDAV) {
+        if (vm.type == SourceType.WEBDAV || vm.type == SourceType.QUARK) {
             OutlinedTextField(
                 value = vm.rootPath,
                 onValueChange = vm::editRootPath,
@@ -178,7 +245,10 @@ fun AddSourceScreen(
         }
 
         Button(
-            onClick = vm::test,
+            onClick = {
+                attempted = true
+                vm.test()
+            },
             enabled = !running && !blocked,
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -241,10 +311,12 @@ private fun clipboardText(context: Context): String? {
     return runCatching { clip.getItemAt(0).coerceToText(context).toString() }.getOrNull()
 }
 
+@Composable
 private fun typeLabel(type: SourceType): String = when (type) {
     SourceType.WEBDAV -> "WebDAV"
     SourceType.LOCAL -> "本地"
     SourceType.SMB -> "SMB"
     SourceType.EMBY -> "Emby"
     SourceType.JELLYFIN -> "Jellyfin"
+    SourceType.QUARK -> stringResource(R.string.source_quark)
 }

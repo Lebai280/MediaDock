@@ -48,12 +48,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import com.lovelev.mediadock.ui.common.EmptyState
+import com.lovelev.mediadock.R
+import com.lovelev.mediadock.ui.common.LocalSnackbarHost
 import com.lovelev.mediadock.ui.common.pressScale
 import com.lovelev.mediadock.ui.common.rememberHapticTick
+import com.lovelev.mediadock.ui.common.showUndo
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import coil3.compose.AsyncImage
 import com.lovelev.mediadock.data.tmdb.TmdbClient
 import kotlinx.coroutines.launch
@@ -71,6 +75,8 @@ fun PlaylistsScreen(
     val state by vm.state.collectAsState()
     val playlists = state.playlists
     val scope = rememberCoroutineScope()
+    val snackbar = LocalSnackbarHost.current
+    val undoLabel = stringResource(R.string.action_undo)
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -125,7 +131,16 @@ fun PlaylistsScreen(
                                 style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.weight(1f),
                             )
-                            IconButton(onClick = { vm.requestDelete(playlist.id) }) {
+                            IconButton(
+                                onClick = {
+                                    // Meta 式：不做二次确认，直接删 + 给撤销
+                                    scope.launch {
+                                        val deleted = vm.deleteWithUndo(playlist.id) ?: return@launch
+                                        val undo = snackbar?.showUndo("已删除「${deleted.name}」", undoLabel) ?: false
+                                        if (undo) vm.restore(deleted)
+                                    }
+                                },
+                            ) {
                                 Icon(Icons.Filled.Delete, contentDescription = "删除片单")
                             }
                         }
@@ -158,20 +173,6 @@ fun PlaylistsScreen(
             dismissButton = { TextButton(onClick = vm::cancelCreate) { Text("取消") } },
         )
     }
-
-    state.pendingDelete?.let { id ->
-        AlertDialog(
-            onDismissRequest = vm::cancelDelete,
-            title = { Text("删除片单") },
-            text = { Text("删除片单，媒体文件不受影响。") },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch { vm.delete(id) }
-                }) { Text("删除") }
-            },
-            dismissButton = { TextButton(onClick = vm::cancelDelete) { Text("取消") } },
-        )
-    }
 }
 
 /** 片单内容：条目列表，点击播放；剧集自动展开为整季分集。 */
@@ -184,6 +185,8 @@ fun PlaylistDetailScreen(
     val state by vm.state.collectAsState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val snackbar = LocalSnackbarHost.current
+    val undoLabel = stringResource(R.string.action_undo)
 
     fun play(path: String) {
         vm.clearHint()
@@ -312,7 +315,13 @@ fun PlaylistDetailScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = { scope.launch { vm.remove(row.path) } }) {
+                        IconButton(onClick = {
+                            scope.launch {
+                                vm.remove(row.path)
+                                val undo = snackbar?.showUndo("已移出片单", undoLabel) ?: false
+                                if (undo) vm.add(row.path)
+                            }
+                        }) {
                             Icon(Icons.Filled.Delete, contentDescription = "移出片单")
                         }
                     }

@@ -19,9 +19,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.lovelev.mediadock.ui.theme.Overlay
 
 /** 收藏按钮的红：主流应用（X / Instagram）那个心都是红色，不跟主题强调色走。 */
-private val LikeRed = Color(0xFFE0245E)
+private val LikeRed = Overlay.Like
 
 private const val GLYPH_DP = 30
 private const val TOUCH_TARGET_DP = 48

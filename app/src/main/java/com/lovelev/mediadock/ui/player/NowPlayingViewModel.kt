@@ -85,7 +85,13 @@ class NowPlayingViewModel(private val container: AppContainer) : ViewModel() {
      * 比依赖 MediaMetadata 可靠（本项目未给每个 item 写 metadata）。
      */
     private fun refresh(item: MediaItem?) {
-        title = item?.mediaId?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+        // 标题优先用文件名解析出的片名（与媒体库一致），解析不出来才退回原始文件名
+        val path = item?.mediaId?.takeIf { it.isNotBlank() }
+        val parsed = path?.let {
+            runCatching { com.lovelev.mediadock.core.data.identityOf(it).title }.getOrNull()
+        }
+        title = parsed?.takeIf { it.isNotBlank() }
+            ?: path?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
         val c = controller
         if (c != null) {
             position = c.currentPosition.coerceAtLeast(0)

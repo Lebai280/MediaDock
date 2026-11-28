@@ -1,7 +1,8 @@
 package com.lovelev.mediadock.ui.library
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,14 +18,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -35,14 +35,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lovelev.mediadock.core.data.WorkCard
 import com.lovelev.mediadock.data.tmdb.TmdbClient
+import com.lovelev.mediadock.ui.common.PosterTile
+import com.lovelev.mediadock.ui.common.SectionHeader
 import com.lovelev.mediadock.ui.common.pressScale
 import com.lovelev.mediadock.ui.common.rememberHapticTick
+import com.lovelev.mediadock.ui.theme.Space
 
 /** 分类行的一块（works 版本）。 */
 data class GenreCardRow(val genre: String, val cards: List<WorkCard>)
@@ -65,148 +67,125 @@ fun genreCardRows(
         .map { GenreCardRow(it.key, it.value.take(perRow)) }
 }
 
+/**
+ * 首页主视觉（billboard）：一张 16:9 大图 + 片名 + 元信息 + 进度。
+ *
+ * 取代原来的「随机推荐」翻页器：翻页需要人操作才看到内容，
+ * billboard 一次就给足信息，换一批交给标题右侧的动作。
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun WorkFeaturedRow(
-    cards: List<WorkCard>,
-    reasons: Map<String, String>,
-    onOpenDetail: (List<String>) -> Unit,
-    onAction: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    if (cards.isEmpty()) return
-    val pagerState = rememberPagerState { cards.size }
-    Column(modifier = modifier.fillMaxWidth()) {
-        WorkRowHeader("随机推荐", null, onAction, "换一批")
-        Spacer(Modifier.height(8.dp))
-        HorizontalPager(state = pagerState, pageSpacing = 10.dp) { page ->
-            val card = cards[page]
-            WorkFeaturedCard(
-                card = card,
-                reason = reasons[card.id].orEmpty(),
-                onClick = { onOpenDetail(card.paths) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (cards.size > 1) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                repeat(cards.size) { index ->
-                    val current = index == pagerState.currentPage
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 3.dp)
-                            .size(if (current) 7.dp else 5.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (current) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.outlineVariant
-                                },
-                            ),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WorkFeaturedCard(
+fun WorkBillboard(
     card: WorkCard,
     reason: String,
-    onClick: () -> Unit,
+    onOpen: () -> Unit,
+    onShuffle: (() -> Unit)?,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val backdrop = card.backdropPath
-    val art = backdrop ?: card.posterPath
-    val title = card.title
     val interaction = remember { MutableInteractionSource() }
     val tick = rememberHapticTick()
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier
-            .aspectRatio(16f / 9f)
-            .pressScale(interaction)
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(),
-                onClick = { tick(); onClick() },
-            ),
-    ) {
-        Box(Modifier.fillMaxSize()) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        SectionHeader(
+            title = androidx.compose.ui.res.stringResource(com.lovelev.mediadock.R.string.home_recommended),
+            actionLabel = if (onShuffle != null) "换一批" else null,
+            onAction = onShuffle,
+        )
+        Spacer(Modifier.height(Space.md))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .pressScale(interaction)
+                .combinedClickable(
+                    interactionSource = interaction,
+                    indication = ripple(),
+                    onLongClick = onLongClick?.let { callback -> { tick(); callback() } },
+                    onClick = { tick(); onOpen() },
+                ),
+        ) {
+            val backdrop = card.backdropPath
+            val art = backdrop ?: card.posterPath
             if (art != null) {
                 AsyncImage(
                     model = TmdbClient.posterModel(art, width = 780),
-                    contentDescription = title,
-                    contentScale = if (backdrop != null) ContentScale.Crop else ContentScale.Fit,
+                    contentDescription = null,
+                    // 没有横版图时也裁切铺满：两边留黑条比裁掉上下更难看
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.Movie,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                        modifier = Modifier.size(56.dp),
                     )
                 }
             }
+
+            // 底部压暗，白字才读得清；颜色用纯黑而不是强调色，避免整页染色
             Box(
                 modifier = Modifier.fillMaxSize().background(
                     Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        0.5f to Color.Black.copy(alpha = 0.28f),
-                        1f to Color.Black.copy(alpha = 0.80f),
+                        0.45f to Color.Transparent,
+                        0.72f to Color.Black.copy(alpha = 0.45f),
+                        1f to Color.Black.copy(alpha = 0.86f),
                     ),
                 ),
             )
+
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                    .padding(start = Space.lg, end = Space.lg, bottom = Space.md),
             ) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    text = card.title,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 val meta = buildList {
-                    card.rating?.let { add(String.format(java.util.Locale.US, "★%.1f", it)) }
+                    card.rating?.let { add(String.format(java.util.Locale.US, "★ %.1f", it)) }
                     card.year?.let { add(it.toString()) }
                     if (card.episodeCount > 1) add("共 ${card.episodeCount} 集")
                 }
                 if (meta.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
                     Text(
-                        text = meta.joinToString("  ·  "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.85f),
+                        text = meta.joinToString("   "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.82f),
                         maxLines = 1,
                     )
                 }
                 if (reason.isNotEmpty()) {
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     Surface(
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.92f),
+                        color = MaterialTheme.colorScheme.primary,
                         shape = CircleShape,
                     ) {
                         Text(
                             text = reason,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onPrimary,
                             maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
                 }
             }
+
             card.progressFraction.takeIf { it > 0f }?.let {
                 Box(
                     modifier = Modifier
@@ -227,54 +206,21 @@ fun WorkSectionRow(
     onOpenDetail: (List<String>) -> Unit,
     modifier: Modifier = Modifier,
     count: Int? = null,
+    onLongPress: ((WorkCard) -> Unit)? = null,
 ) {
     if (cards.isEmpty()) return
-    Column(modifier = modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-        WorkRowHeader(title, count, null, "")
-        Spacer(Modifier.height(8.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(bottom = Space.lg)) {
+        SectionHeader(title = title, count = count)
+        Spacer(Modifier.height(Space.md))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
             items(cards, key = { it.id }) { card ->
                 WorkPosterCard(
                     card = card,
                     onClick = { onOpenDetail(card.paths) },
-                    modifier = Modifier.width(SECTION_CARD_WIDTH).aspectRatio(2f / 3f),
+                    onLongClick = onLongPress?.let { callback -> { callback(card) } },
+                    modifier = Modifier.width(SECTION_CARD_WIDTH),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun WorkRowHeader(
-    title: String,
-    count: Int?,
-    onAction: (() -> Unit)?,
-    actionLabel: String,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.tertiary,
-        )
-        count?.let {
-            Text(
-                text = " · $it",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        onAction?.let {
-            TextButton(
-                onClick = it,
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.tertiary,
-                ),
-            ) { Text(actionLabel) }
         }
     }
 }
@@ -285,64 +231,16 @@ internal fun WorkPosterCard(
     card: WorkCard,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val tick = rememberHapticTick()
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier
-            .pressScale(interaction)
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(),
-                onClick = { tick(); onClick() },
-            ),
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            val poster = card.posterPath
-            if (poster != null) {
-                AsyncImage(
-                    model = TmdbClient.posterModel(poster),
-                    contentDescription = card.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(8.dp)) {
-                    Text(
-                        text = card.title,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (card.episodeCount > 1) {
-                Surface(
-                    color = Color.Black.copy(alpha = 0.66f),
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
-                ) {
-                    Text(
-                        text = "${card.episodeCount} 集",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                    )
-                }
-            }
-            card.progressFraction.takeIf { it > 0f }?.let {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth(it)
-                        .height(3.dp)
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-            }
-        }
-    }
+    PosterTile(
+        title = card.title,
+        posterModel = card.posterPath?.let { TmdbClient.posterModel(it) },
+        placeholderModel = card.posterPath?.let { TmdbClient.posterModel(it, width = 92) },
+        badge = if (card.episodeCount > 1) "${card.episodeCount} 集" else null,
+        progress = card.progressFraction,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        modifier = modifier,
+    )
 }

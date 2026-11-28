@@ -21,6 +21,9 @@ data class PlaylistsUiState(
     val pendingDelete: Long? = null,
 )
 
+/** 被删除片单的内容快照，撤销时按它重建。 */
+data class DeletedPlaylist(val name: String, val paths: List<String>)
+
 /** 片单列表：数据来自仓库，新建/删除对话框与会话草稿留在 ViewModel 里，旋屏不丢。 */
 class PlaylistsViewModel(private val container: AppContainer) : ViewModel() {
 
@@ -60,6 +63,21 @@ class PlaylistsViewModel(private val container: AppContainer) : ViewModel() {
     suspend fun delete(id: Long) {
         form.update { it.copy(pendingDelete = null) }
         container.playlists.delete(id)
+    }
+
+    /** 删除前留存内容，供撤销恢复。片单不存在时返回 null。 */
+    suspend fun deleteWithUndo(id: Long): DeletedPlaylist? {
+        val playlist = container.playlists.snapshot().firstOrNull { it.id == id }
+            ?: return null
+        val paths = container.playlists.paths(id)
+        container.playlists.delete(id)
+        return DeletedPlaylist(playlist.name, paths)
+    }
+
+    /** 撤销：以新 id 重建同名片单并放回条目。 */
+    suspend fun restore(deleted: DeletedPlaylist) {
+        val id = container.playlists.create(deleted.name)
+        deleted.paths.forEach { container.playlists.add(id, it) }
     }
 
     companion object {

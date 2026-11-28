@@ -1,19 +1,13 @@
 package com.lovelev.mediadock.ui.search
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -39,14 +34,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,14 +57,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
-import com.lovelev.mediadock.ui.common.pressScale
-import com.lovelev.mediadock.ui.common.rememberHapticTick
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,14 +66,21 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
-import coil3.compose.AsyncImage
-import com.lovelev.mediadock.core.data.WorkCard
+import com.lovelev.mediadock.R
 import com.lovelev.mediadock.data.tmdb.TmdbClient
+import com.lovelev.mediadock.ui.common.PosterTile
+import com.lovelev.mediadock.ui.common.StateKind
+import com.lovelev.mediadock.ui.common.StateView
+import com.lovelev.mediadock.ui.common.rememberHapticTick
+import com.lovelev.mediadock.ui.theme.Space
 
 /**
  * 搜索页：FTS4 + SQL 过滤/排序 + Paging 3。
- * 顶部搜索框 + 分类/排序/类型/地区/年份筛选 + 三列海报网格。
+ *
+ * v2 结构：顶部大搜索框 + 一排类型胶囊 + 排序；题材/地区/年份收进「筛选」底部面板。
+ * 结果与首页共用海报卡。搜索是不占底栏的临时模式。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     vm: SearchViewModel,
@@ -92,42 +91,35 @@ fun SearchScreen(
     val state by vm.state.collectAsState()
     val options = vm.options
     val results = vm.results.collectAsLazyPagingItems()
+    val extraFilters = listOf(state.genre, state.region, state.year).count { it != "全部" }
+    val hasFilters = state.type != "全部" || state.sort != "最新更新" || extraFilters > 0
 
     var focused by remember { mutableStateOf(false) }
+    var sheetOpen by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        // ---- 顶部：返回 + 搜索框 ----
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
+                .padding(start = 4.dp, end = Space.lg, top = Space.sm, bottom = Space.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
             }
-            val borderColor by animateColorAsState(
-                targetValue = if (focused) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant
-                },
-                animationSpec = tween(180),
-                label = "searchBorder",
-            )
-            val fieldColor by animateColorAsState(
-                targetValue = if (focused) {
-                    MaterialTheme.colorScheme.surface
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = if (focused) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
                 } else {
                     MaterialTheme.colorScheme.surfaceVariant
                 },
-                animationSpec = tween(180),
-                label = "searchField",
-            )
-            Surface(
-                shape = CircleShape,
-                color = fieldColor,
-                border = BorderStroke(width = 1.dp, color = borderColor),
                 modifier = Modifier.weight(1f).height(48.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +157,7 @@ fun SearchScreen(
                         },
                     )
                     if (state.query.isNotEmpty()) {
-                        IconButton(onClick = { vm.editQuery("") }, modifier = Modifier.size(36.dp)) {
+                        IconButton(onClick = vm::clearQuery, modifier = Modifier.size(36.dp)) {
                             Icon(
                                 imageVector = Icons.Filled.Close,
                                 contentDescription = "清除",
@@ -178,6 +170,71 @@ fun SearchScreen(
             }
         }
 
+        // ---- 固定筛选区：类型 + 排序 + 更多筛选 ----
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Space.lg),
+            verticalArrangement = Arrangement.spacedBy(Space.sm),
+        ) {
+            if (state.query.isBlank() && vm.recents.isNotEmpty() && !hasFilters) {
+                RecentSearches(recents = vm.recents, onPick = vm::editQuery)
+            }
+            FilterRow(
+                options = listOf("全部", "电视剧", "电影", "动漫", "综艺"),
+                selected = state.type,
+                onSelect = vm::setType,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                FilterRow(
+                    options = listOf("最新更新", "最新上映", "影片评分"),
+                    selected = state.sort,
+                    onSelect = vm::setSort,
+                    modifier = Modifier.weight(1f),
+                )
+                val tick = rememberHapticTick()
+                Surface(
+                    onClick = {
+                        tick()
+                        sheetOpen = true
+                    },
+                    shape = CircleShape,
+                    color = if (extraFilters > 0) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+                    contentColor = if (extraFilters > 0) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.Tune,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.size(4.dp))
+                        Text(
+                            text = if (extraFilters > 0) {
+                                stringResource(R.string.search_filter_active, extraFilters)
+                            } else {
+                                stringResource(R.string.search_filter)
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(Space.md))
+
         val refreshing = results.loadState.refresh is LoadState.Loading
         val empty = results.itemCount == 0 && results.loadState.refresh is LoadState.NotLoading
 
@@ -186,7 +243,7 @@ fun SearchScreen(
             initialValue = 0.35f,
             targetValue = 0.75f,
             animationSpec = infiniteRepeatable(
-                animation = tween(900, easing = LinearEasing),
+                animation = tween(900),
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "searchSkeletonAlpha",
@@ -195,88 +252,83 @@ fun SearchScreen(
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(start = Space.lg, end = Space.lg, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(Space.md),
+            verticalArrangement = Arrangement.spacedBy(Space.xl),
         ) {
-            // 筛选行跟着内容一起上滑：搜索框固定，标签把空间让给结果
-            item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
-                Column(modifier = Modifier.padding(top = 4.dp)) {
-                    FilterRow(
-                        options = listOf("全部", "电视剧", "电影", "动漫", "综艺"),
-                        selected = state.type,
-                        onSelect = vm::setType,
-                        contentPadding = PaddingValues(0.dp),
-                    )
-                    FilterRow(
-                        options = listOf("最新更新", "最新上映", "影片评分"),
-                        selected = state.sort,
-                        onSelect = vm::setSort,
-                        contentPadding = PaddingValues(0.dp),
-                    )
-                    FilterRow(
-                        label = "类型",
-                        options = options.genres,
-                        selected = state.genre,
-                        onSelect = vm::setGenre,
-                        contentPadding = PaddingValues(0.dp),
-                    )
-                    FilterRow(
-                        label = "地区",
-                        options = options.regions,
-                        selected = state.region,
-                        onSelect = vm::setRegion,
-                        contentPadding = PaddingValues(0.dp),
-                    )
-                    FilterRow(
-                        label = "年份",
-                        options = options.years,
-                        selected = state.year,
-                        onSelect = vm::setYear,
-                        contentPadding = PaddingValues(0.dp),
-                    )
-                }
-            }
-
             when {
                 empty -> item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
-                    Box(
-                        Modifier.fillMaxWidth().height(220.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("无结果", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(Modifier.fillMaxWidth().height(320.dp)) {
+                        StateView(
+                            kind = StateKind.EMPTY,
+                            title = stringResource(R.string.state_no_result),
+                            actionLabel = if (hasFilters) {
+                                stringResource(R.string.action_clear_filters)
+                            } else {
+                                null
+                            },
+                            onAction = if (hasFilters) vm::clearFilters else null,
+                        )
                     }
                 }
 
-                refreshing && results.itemCount == 0 -> items(count = 9) {
+                refreshing && results.itemCount == 0 -> items(count = 9, key = { "skel-$it" }) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(8.dp))
                             .background(
                                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = skeletonAlpha),
+                                RoundedCornerShape(12.dp),
                             ),
                     )
                 }
 
                 results.loadState.refresh is LoadState.Error && results.itemCount == 0 ->
                     item(span = { GridItemSpan(maxLineSpan) }, key = "error") {
-                        Box(
-                            Modifier.fillMaxWidth().height(220.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            TextButton(onClick = { results.retry() }) { Text("加载失败，点击重试") }
+                        Box(Modifier.fillMaxWidth().height(320.dp)) {
+                            StateView(
+                                kind = StateKind.ERROR,
+                                title = stringResource(R.string.state_load_failed),
+                                actionLabel = stringResource(R.string.action_retry),
+                                onAction = { results.retry() },
+                            )
                         }
                     }
 
                 else -> {
+                    if (results.itemCount > 0) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "count") {
+                            Text(
+                                text = stringResource(R.string.search_result_count, results.itemCount),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     items(
                         count = results.itemCount,
                         key = results.itemKey { it.id },
                     ) { index ->
                         val card = results[index] ?: return@items
-                        SearchCard(card = card, onClick = { onOpenDetail(card.paths) })
+                        PosterTile(
+                            title = card.title,
+                            posterModel = card.posterPath?.let { TmdbClient.posterModel(it) },
+                            placeholderModel = card.posterPath?.let {
+                                TmdbClient.posterModel(it, width = 92)
+                            },
+                            badge = if (card.episodeCount > 1) {
+                                stringResource(R.string.episode_count, card.episodeCount)
+                            } else {
+                                null
+                            },
+                            progress = card.progressFraction,
+                            onClick = {
+                                vm.rememberQuery(state.query)
+                                onOpenDetail(card.paths)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                     if (results.loadState.append is LoadState.Loading) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -287,8 +339,57 @@ fun SearchScreen(
                     }
                     if (results.loadState.append is LoadState.Error) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            TextButton(onClick = { results.retry() }) { Text("加载失败，点击重试") }
+                            TextButton(onClick = { results.retry() }) {
+                                Text(stringResource(R.string.state_load_failed))
+                            }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    if (sheetOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { sheetOpen = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Space.xl)
+                    .padding(bottom = Space.xxl),
+                verticalArrangement = Arrangement.spacedBy(Space.md),
+            ) {
+                Text(stringResource(R.string.search_filter), style = MaterialTheme.typography.titleLarge)
+                FilterRow(
+                    label = "类型",
+                    options = options.genres,
+                    selected = state.genre,
+                    onSelect = vm::setGenre,
+                )
+                FilterRow(
+                    label = "地区",
+                    options = options.regions,
+                    selected = state.region,
+                    onSelect = vm::setRegion,
+                )
+                FilterRow(
+                    label = "年份",
+                    options = options.years,
+                    selected = state.year,
+                    onSelect = vm::setYear,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = vm::clearFilters) {
+                        Text(stringResource(R.string.action_clear_filters))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Button(onClick = { sheetOpen = false }) {
+                        Text(stringResource(R.string.action_done))
                     }
                 }
             }
@@ -297,150 +398,87 @@ fun SearchScreen(
 }
 
 @Composable
+private fun RecentSearches(recents: List<String>, onPick: (String) -> Unit) {
+    Column(modifier = Modifier.padding(top = Space.xs)) {
+        Text(
+            text = "最近搜索",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(Space.sm))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+            items(recents, key = { it }) { query ->
+                Surface(
+                    onClick = { onPick(query) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) {
+                    Text(
+                        text = query,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 筛选：胶囊 chip，选中填强调色；用 FlowRow 换行，不做横向滚动。 */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
 private fun FilterRow(
     options: List<String>,
     selected: String,
-    label: String? = null,
     onSelect: (String) -> Unit,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp),
+    modifier: Modifier = Modifier,
+    label: String? = null,
 ) {
-    LazyRow(
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (label != null) {
-            item {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 2.dp),
+            )
         }
-        items(options) { option ->
+        options.forEach { option ->
             val active = option == selected
             val tick = rememberHapticTick()
-            val container by animateColorAsState(
-                targetValue = if (active) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    Color.Transparent
-                },
-                animationSpec = tween(180),
-                label = "chipContainer",
-            )
-            val contentColor by animateColorAsState(
-                targetValue = if (active) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                animationSpec = tween(180),
-                label = "chipContent",
-            )
-            val scale by animateFloatAsState(
-                targetValue = if (active) 1f else 0.97f,
-                animationSpec = spring(dampingRatio = 0.7f, stiffness = 700f),
-                label = "chipScale",
-            )
-            Surface(
+            androidx.compose.material3.FilterChip(
+                selected = active,
                 onClick = {
                     if (!active) {
                         tick()
                         onSelect(option)
                     }
                 },
-                shape = CircleShape,
-                color = container,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
+                label = {
+                    Text(
+                        text = option,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    )
                 },
-            ) {
-                Text(
-                    text = option,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (active) FontWeight.SemiBold else null,
-                    color = contentColor,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
+                shape = CircleShape,
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    labelColor = MaterialTheme.colorScheme.onSurface,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                border = null,
+            )
         }
-    }
-}
-
-@Composable
-private fun SearchCard(card: WorkCard, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val tick = rememberHapticTick()
-    Column(
-        modifier = Modifier
-            .pressScale(interaction)
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(),
-                onClick = { tick(); onClick() },
-            ),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-        ) {
-            card.posterPath?.let { poster ->
-                AsyncImage(
-                    model = TmdbClient.posterModel(poster),
-                    contentDescription = card.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            val typeLabel = when {
-                card.episodeCount > 1 -> "剧集"
-                card.genres.contains("动画") -> "动漫"
-                card.genres.any { it.contains("综艺") || it.contains("真人秀") } -> "综艺"
-                else -> "电影"
-            }
-            Surface(
-                color = Color.Black.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
-            ) {
-                Text(
-                    text = typeLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                )
-            }
-            card.rating?.let { rating ->
-                Text(
-                    text = String.format(java.util.Locale.US, "%.1f", rating),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        shadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(0f, 1f), 4f),
-                    ),
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(7.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = card.title,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = card.releaseDate?.takeIf { it.isNotBlank() }
-                ?: card.year?.toString().orEmpty(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
     }
 }

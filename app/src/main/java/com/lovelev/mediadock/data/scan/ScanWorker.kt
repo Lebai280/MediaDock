@@ -47,12 +47,26 @@ class ScanWorker(
         if (source.isCatalogSource) {
             return runCatalogSync(container, source)
         }
+        if (source.type == com.lovelev.mediadock.core.model.SourceType.QUARK &&
+            source.password.isBlank()
+        ) {
+            return Result.failure(
+                workDataOf(KEY_BLOCKED to true, KEY_MESSAGE to "夸克 Cookie 为空，请重新粘贴"),
+            )
+        }
 
         val lister: com.lovelev.mediadock.core.data.scan.DirectoryLister = when (source.type) {
             com.lovelev.mediadock.core.model.SourceType.WEBDAV ->
                 WebDavDirectoryLister(container.webDavClient) { source }
             com.lovelev.mediadock.core.model.SourceType.SMB ->
                 com.lovelev.mediadock.data.smb.SmbDirectoryLister { source }
+            com.lovelev.mediadock.core.model.SourceType.QUARK ->
+                com.lovelev.mediadock.data.quark.QuarkDirectoryLister(
+                    sourceId = sourceId,
+                    client = container.quarkClient(source),
+                    nodes = container.quarkNodes,
+                    rootPath = source.rootPath.ifBlank { "/" },
+                )
             else -> return Result.failure(
                 workDataOf(KEY_BLOCKED to false, KEY_MESSAGE to "该数据源类型暂不支持扫描"),
             )

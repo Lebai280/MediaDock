@@ -24,6 +24,7 @@ enum class SourceType {
     SMB,
     EMBY,
     JELLYFIN,
+    QUARK,
 }
 
 /** 内容 UUID（作品或分集）。用户数据只引用它，不引用 path。 */

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,7 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
 /**
- * 首页首屏骨架：大卡 + 两排海报的呼吸占位。
+ * 首页首屏骨架：标题 + 大卡 + 两排海报的呼吸占位。
  * 比一条细进度条更能说明「正在加载的是内容」，也避免首屏从空白直接跳成满屏海报。
  */
 @Composable
@@ -42,36 +43,55 @@ internal fun LibrarySkeleton(modifier: Modifier = Modifier) {
         label = "skeletonAlpha",
     )
     val block = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)
+    val posterShape = RoundedCornerShape(14.dp)
 
     Column(
-        modifier = modifier.fillMaxSize().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        // 页面大标题
+        Box(
+            modifier = Modifier
+                .width(132.dp)
+                .height(30.dp)
+                .clip(CircleShape)
+                .background(block),
+        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(MaterialTheme.shapes.medium)
+                .clip(RoundedCornerShape(22.dp))
                 .background(block),
         )
         repeat(2) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
                     modifier = Modifier
-                        .width(88.dp)
-                        .height(14.dp)
+                        .width(104.dp)
+                        .height(18.dp)
                         .clip(CircleShape)
                         .background(block),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     repeat(4) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(2f / 3f)
-                                .clip(MaterialTheme.shapes.small)
-                                .background(block),
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(2f / 3f)
+                                    .clip(posterShape)
+                                    .background(block),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 6.dp)
+                                    .fillMaxWidth(0.7f)
+                                    .height(10.dp)
+                                    .clip(CircleShape)
+                                    .background(block),
+                            )
+                        }
                     }
                 }
             }

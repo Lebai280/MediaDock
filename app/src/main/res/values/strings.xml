@@ -1,3 +1,75 @@
 <resources>
     <string name="app_name">Mooring</string>
+
+    <!-- 导航 -->
+    <string name="nav_library">媒体库</string>
+    <string name="nav_favorites">收藏</string>
+    <string name="nav_mine">我的</string>
+    <string name="nav_search">搜索</string>
+
+    <!-- 通用动作 -->
+    <string name="action_retry">重试</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_undo">撤销</string>
+    <string name="action_delete">删除</string>
+    <string name="action_create">创建</string>
+
+    <!-- 通用状态 -->
+    <string name="state_load_failed">加载失败</string>
+    <string name="state_no_result">无结果</string>
+    <string name="state_offline_notice">离线 · 显示已缓存内容</string>
+    <string name="action_clear_filters">清除筛选</string>
+    <string name="search_result_count">%1$d 个结果</string>
+    <string name="search_filter">筛选</string>
+    <string name="search_filter_active">筛选 %1$d</string>
+    <string name="action_done">完成</string>
+    <string name="episode_count">%1$d 集</string>
+
+    <!-- 媒体库首页 -->
+    <string name="library_title">媒体库</string>
+    <string name="library_count">共 %1$d 部</string>
+    <string name="library_empty">媒体库为空</string>
+    <string name="library_scan">扫描媒体库</string>
+    <string name="library_scanning">扫描中…</string>
+    <string name="library_add_source">添加数据源</string>
+    <string name="library_relogin">重新登录</string>
+    <string name="library_section_all">全部</string>
+    <string name="library_shuffle">换一批</string>
+
+    <!-- 我的 -->
+    <string name="mine_title">我的</string>
+    <string name="mine_section_library">资源库</string>
+    <string name="mine_section_media">媒体库</string>
+    <string name="mine_section_app">应用</string>
+    <string name="mine_favorites">收藏</string>
+    <string name="mine_history">播放历史</string>
+    <string name="mine_playlists">片单</string>
+    <string name="mine_browse">浏览</string>
+    <string name="mine_scan">扫描</string>
+    <string name="mine_cancel_scan">取消扫描</string>
+    <string name="mine_scrape">刮削</string>
+    <string name="mine_cancel_scrape">取消刮削</string>
+    <string name="mine_fill_details">补齐影片信息</string>
+    <string name="mine_settings">设置</string>
+    <string name="mine_logs">版本与日志</string>
+    <string name="mine_gallery">组件画廊</string>
+
+    <!-- 收藏页 -->
+    <string name="favorites_title">收藏</string>
+    <string name="favorites_empty">暂无收藏</string>
+
+    <!-- 首页 / 播放条 -->
+    <string name="home_recommended">为你推荐</string>
+    <string name="player_playing">正在播放</string>
+    <string name="player_paused">已暂停</string>
+
+    <!-- 数据源 -->
+    <string name="source_quark">夸克网盘</string>
+    <string name="source_quark_cookie_label">Cookie（从浏览器复制）</string>
+    <string name="source_quark_cookie_hint">粘贴 pan.quark.cn 登录后的 Cookie</string>
+    <string name="source_quark_cookie_empty">请粘贴夸克 Cookie</string>
+    <string name="source_quark_root_missing">根路径不存在</string>
+
+    <!-- 读屏 -->
+    <string name="poster_watched_percent">已看 %1$d%%</string>
 </resources>

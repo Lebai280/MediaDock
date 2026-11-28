@@ -34,6 +34,9 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlists ORDER BY created_at")
     fun observeAll(): Flow<List<Playlist>>
 
+    @Query("SELECT * FROM playlists ORDER BY created_at")
+    suspend fun all(): List<Playlist>
+
     @Query("SELECT COUNT(*) FROM playlist_items_view WHERE playlistId = :id")
     fun observeCount(id: Long): Flow<Int>
 

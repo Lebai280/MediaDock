@@ -39,4 +39,7 @@ object Routes {
 
     /** 播放能力 / 诊断（设置 → 关于里的入口）。 */
     const val CAPABILITIES = "capabilities"
+
+    /** 组件画廊：只在 debug 包注册，用来在真机上逐个看组件状态。 */
+    const val UI_GALLERY = "ui_gallery"
 }

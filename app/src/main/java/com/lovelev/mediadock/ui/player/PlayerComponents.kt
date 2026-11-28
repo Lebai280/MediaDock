@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,6 +70,7 @@ import com.lovelev.mediadock.player.probe.planInputFrom
 import com.lovelev.mediadock.ui.formatClock
 import com.lovelev.mediadock.ui.formatSize
 import com.lovelev.mediadock.ui.nav.findActivity
+import com.lovelev.mediadock.ui.theme.tabularNumbers
 
 /** 窗口级亮度（0..1），只影响本 Activity，退出播放页自动回到系统默认。 */
 internal fun applyBrightness(context: Context, value: Float) {
@@ -361,6 +363,23 @@ internal fun ThinSeekBar(
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary),
             )
+            // 拖动时在指尖上方显示目标时间：拖到哪儿、跳到哪儿，不用猜
+            if (dragging) {
+                Surface(
+                    color = Color.Black.copy(alpha = 0.78f),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(y = (-30).dp),
+                ) {
+                    Text(
+                        text = formatClock(dragValue),
+                        style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
         }
     }
 }

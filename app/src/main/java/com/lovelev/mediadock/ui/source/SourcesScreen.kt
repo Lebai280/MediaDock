@@ -31,9 +31,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lovelev.mediadock.R
 import com.lovelev.mediadock.core.model.SourceType
 
 /** 数据源管理：列出全部源，启用/停用、编辑、分享、删除（含影响条目数）。 */
@@ -189,12 +191,14 @@ fun SourcesScreen(
     }
 }
 
+@Composable
 private fun typeLabel(type: SourceType): String = when (type) {
     SourceType.WEBDAV -> "WebDAV"
     SourceType.LOCAL -> "本地"
     SourceType.SMB -> "SMB"
     SourceType.EMBY -> "Emby"
     SourceType.JELLYFIN -> "Jellyfin"
+    SourceType.QUARK -> stringResource(R.string.source_quark)
 }
 
 /** 分享文本由 ViewModel 拼装，这里只负责写入剪贴板。 */

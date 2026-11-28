@@ -2,9 +2,17 @@ package com.lovelev.mediadock.ui.settings
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import com.lovelev.mediadock.R
+import com.lovelev.mediadock.ui.common.SectionHeader
+import com.lovelev.mediadock.ui.theme.AccentTheme
+import com.lovelev.mediadock.ui.theme.AppDensity
+import com.lovelev.mediadock.ui.theme.LocalAccentSetter
+import com.lovelev.mediadock.ui.theme.LocalAccentTheme
+import com.lovelev.mediadock.ui.theme.LocalAppDensity
+import com.lovelev.mediadock.ui.theme.LocalDensitySetter
 import com.lovelev.mediadock.ui.theme.ThemeMode
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.res.painterResource
@@ -74,6 +82,10 @@ fun SettingsScreen(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val appDensity = LocalAppDensity.current
+    val densitySetter = LocalDensitySetter.current
+    val accent = LocalAccentTheme.current
+    val accentSetter = LocalAccentSetter.current
     val saved = vm.tmdbSecret.isNotBlank()
     val host = vm.sourceHost
     val itemCount by vm.itemCount.collectAsState()
@@ -101,6 +113,32 @@ fun SettingsScreen(
         // ---- 外观 ----
         Section("外观") {
             ThemeModeRow(current = vm.themeMode, onPick = vm::pickThemeMode)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            PlaybackChoiceRow(
+                label = "列表密度",
+                options = listOf(
+                    "舒适" to (appDensity == AppDensity.COMFORTABLE),
+                    "紧凑" to (appDensity == AppDensity.COMPACT),
+                ),
+                onPick = { index ->
+                    densitySetter?.invoke(
+                        if (index == 0) AppDensity.COMFORTABLE else AppDensity.COMPACT,
+                    )
+                },
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            PlaybackChoiceRow(
+                label = "主题色",
+                options = listOf(
+                    "柠檬绿" to (accent == AccentTheme.LIME),
+                    "中性蓝" to (accent == AccentTheme.NEUTRAL),
+                ),
+                onPick = { index ->
+                    accentSetter?.invoke(
+                        if (index == 0) AccentTheme.LIME else AccentTheme.NEUTRAL,
+                    )
+                },
+            )
         }
 
         // ---- 播放 ----
@@ -530,17 +568,14 @@ private fun ThemeMode.iconRes(): Int = when (this) {
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            // 用 tertiary 不用 primary：亮柠檬绿当文字在浅底上看不清
-            color = MaterialTheme.colorScheme.tertiary,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
+        SectionHeader(
+            title = title,
+            modifier = Modifier.padding(bottom = 8.dp),
         )
         Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            tonalElevation = 1.dp,
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column { content() }

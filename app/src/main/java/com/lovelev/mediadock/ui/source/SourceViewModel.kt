@@ -175,6 +175,7 @@ class SourceViewModel(private val container: AppContainer) : ViewModel() {
             SourceType.WEBDAV -> testWebDav()
             SourceType.SMB -> testSmb()
             SourceType.EMBY, SourceType.JELLYFIN -> testServer()
+            SourceType.QUARK -> testQuark()
             SourceType.LOCAL -> Unit
         }
     }
@@ -276,6 +277,47 @@ class SourceViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    private fun testQuark() {
+        if (password.isBlank()) {
+            state = TestState.Failure(
+                container.appContext.getString(com.lovelev.mediadock.R.string.source_quark_cookie_empty),
+                retryBlocked = false,
+            )
+            return
+        }
+        state = TestState.Running
+        viewModelScope.launch {
+            try {
+                // 校验通过才落盘：失败的测试不该留下一个坏源。
+                // 轮换出来的新 cookie 先留在表单里，成功后再一起保存。
+                val client = container.quarkClient(password) { rotated -> password = rotated }
+                val nickname = client.memberNickname()
+                val rootFid = client.resolveFid("0", rootPath.ifBlank { "/" })
+                    ?: throw WebDavException.Config(
+                        container.appContext.getString(
+                            com.lovelev.mediadock.R.string.source_quark_root_missing,
+                        ),
+                    )
+                val items = client.listDir(rootFid)
+                state = TestState.Success(
+                    items.size,
+                    items.take(6).map { if (it.isDirectory) it.name + "/" else it.name },
+                )
+                if (nickname != null && name.isBlank()) name = nickname
+                persist(
+                    sourceNameFallback = nickname
+                        ?: container.appContext.getString(com.lovelev.mediadock.R.string.source_quark),
+                )
+            } catch (e: WebDavException) {
+                val block = e is WebDavException.Unauthorized || e is WebDavException.Locked
+                retryBlocked = block
+                state = TestState.Failure(e.userMessage, retryBlocked = block)
+            } catch (e: Exception) {
+                state = TestState.Failure(e.message ?: "连接失败", retryBlocked = false)
+            }
+        }
+    }
+
     private suspend fun persist(sourceNameFallback: String, apiKeyOverride: String? = null) {
         val id = editingId ?: generateId(type)
         container.sources.save(
@@ -302,6 +344,7 @@ class SourceViewModel(private val container: AppContainer) : ViewModel() {
             SourceType.EMBY -> "emby"
             SourceType.JELLYFIN -> "jellyfin"
             SourceType.LOCAL -> "local"
+            SourceType.QUARK -> "quark"
         }
         return "$prefix-" + UUID.randomUUID().toString().replace("-", "").take(8)
     }

@@ -1,5 +1,6 @@
 package com.lovelev.mediadock.ui.mine
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,12 +39,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
+import com.lovelev.mediadock.R
 import com.lovelev.mediadock.data.repo.DetailFillState
 import com.lovelev.mediadock.data.repo.ScanState
 import com.lovelev.mediadock.data.repo.ScrapeState
+import com.lovelev.mediadock.ui.common.PageHeader
+import com.lovelev.mediadock.ui.common.SectionHeader
 import com.lovelev.mediadock.ui.library.LibraryViewModel
+import com.lovelev.mediadock.ui.theme.LocalAppDensity
+import com.lovelev.mediadock.ui.theme.Space
 
 /**
  * 「我的」页 —— 照 NagoMusic 的 `profile_page.dart` 那套：右上角一个齿轮，下面按
@@ -66,6 +73,7 @@ fun MineScreen(
     onOpenBrowse: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenGallery: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val scan by vm.scan.collectAsState()
@@ -76,38 +84,30 @@ fun MineScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+            .padding(horizontal = Space.lg),
+        verticalArrangement = Arrangement.spacedBy(Space.xl),
     ) {
-        // 顶部：标题 + 齿轮（照 NagoMusic，齿轮直接去设置）
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "我的",
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f),
-            )
+        // 顶部：大标题 + 齿轮（齿轮直接去设置）
+        PageHeader(title = stringResource(R.string.mine_title)) {
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Filled.Settings, contentDescription = "设置")
             }
         }
 
-        Section("资源库") {
-            MineRow(Icons.Filled.Favorite, "收藏", null, onOpenFavorites)
+        Section(stringResource(R.string.mine_section_library)) {
+            MineRow(Icons.Filled.Favorite, stringResource(R.string.mine_favorites), null, onOpenFavorites)
             HorizontalDivider()
-            MineRow(Icons.Filled.DateRange, "播放历史", null, onOpenHistory)
+            MineRow(Icons.Filled.DateRange, stringResource(R.string.mine_history), null, onOpenHistory)
             HorizontalDivider()
-            MineRow(Icons.Filled.Bookmark, "片单", null, onOpenPlaylists)
+            MineRow(Icons.Filled.Bookmark, stringResource(R.string.mine_playlists), null, onOpenPlaylists)
             HorizontalDivider()
-            MineRow(Icons.AutoMirrored.Filled.List, "浏览", null, onOpenBrowse)
+            MineRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.mine_browse), null, onOpenBrowse)
         }
 
-        Section("媒体库") {
+        Section(stringResource(R.string.mine_section_media)) {
             MineRow(
                 icon = Icons.Filled.Refresh,
-                title = if (scan is ScanState.Running) "取消扫描" else "扫描",
+                title = if (scan is ScanState.Running) stringResource(R.string.mine_cancel_scan) else stringResource(R.string.mine_scan),
                 subtitle = when (val s = scan) {
                     is ScanState.Running -> "已扫 ${s.directories} 个目录 · ${s.files} 个视频"
                     is ScanState.Done -> "共 ${s.files} 个视频" + if (s.truncated) "（达到上限）" else ""
@@ -119,7 +119,7 @@ fun MineScreen(
             HorizontalDivider()
             MineRow(
                 icon = Icons.Filled.Star,
-                title = if (scrape is ScrapeState.Running) "取消刮削" else "刮削",
+                title = if (scrape is ScrapeState.Running) stringResource(R.string.mine_cancel_scrape) else stringResource(R.string.mine_scrape),
                 subtitle = when (val s = scrape) {
                     is ScrapeState.Running -> "${s.done}/${s.total}"
                     is ScrapeState.Done -> "匹配 ${s.matched} 条 · ${s.failed} 条没匹配上"
@@ -134,7 +134,7 @@ fun MineScreen(
                 title = if (fill is DetailFillState.Running) {
                     "取消补齐（${(fill as DetailFillState.Running).done}/${(fill as DetailFillState.Running).total}）"
                 } else {
-                    "补齐影片信息"
+                    stringResource(R.string.mine_fill_details)
                 },
                 subtitle = when (val s = fill) {
                     is DetailFillState.Running -> "正在拉类型、国家、演职人员"
@@ -146,10 +146,14 @@ fun MineScreen(
             )
         }
 
-        Section("应用") {
-            MineRow(Icons.Filled.Settings, "设置", null, onOpenSettings)
+        Section(stringResource(R.string.mine_section_app)) {
+            MineRow(Icons.Filled.Settings, stringResource(R.string.mine_settings), null, onOpenSettings)
             HorizontalDivider()
-            MineRow(Icons.Filled.Info, "版本与日志", null, onOpenLogs)
+            MineRow(Icons.Filled.Info, stringResource(R.string.mine_logs), null, onOpenLogs)
+            if (com.lovelev.mediadock.BuildConfig.DEBUG) {
+                HorizontalDivider()
+                MineRow(Icons.Filled.Build, stringResource(R.string.mine_gallery), null, onOpenGallery)
+            }
         }
 
         Spacer(Modifier.height(8.dp))
@@ -159,15 +163,11 @@ fun MineScreen(
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.tertiary,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp),
-        )
+        SectionHeader(title = title, modifier = Modifier.padding(bottom = Space.sm))
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column { content() }
@@ -183,11 +183,12 @@ private fun MineRow(
     subtitle: String? = null,
     onClick: () -> Unit,
 ) {
+    val density = LocalAppDensity.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = density.rowHorizontal, vertical = density.rowVertical),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

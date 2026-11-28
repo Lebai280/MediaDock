@@ -1,0 +1,496 @@
+app/src/main/java/com/lovelev/mediadock/ui/Formats.kt|${hours}小时
+app/src/main/java/com/lovelev/mediadock/ui/Formats.kt|${hours}小时${rest}分
+app/src/main/java/com/lovelev/mediadock/ui/Formats.kt|${minutes}分钟
+app/src/main/java/com/lovelev/mediadock/ui/HeartButton.kt|取消收藏
+app/src/main/java/com/lovelev/mediadock/ui/HeartButton.kt|收藏
+app/src/main/java/com/lovelev/mediadock/ui/browse/BrowserScreen.kt|刷新
+app/src/main/java/com/lovelev/mediadock/ui/browse/BrowserScreen.kt|源：${vm.rootLabel}
+app/src/main/java/com/lovelev/mediadock/ui/browse/BrowserScreen.kt|空目录
+app/src/main/java/com/lovelev/mediadock/ui/browse/BrowserScreen.kt|重新登录
+app/src/main/java/com/lovelev/mediadock/ui/browse/BrowserScreen.kt|重试
+app/src/main/java/com/lovelev/mediadock/ui/browse/BrowserViewModel.kt|SMB 共享名为空，请编辑数据源
+app/src/main/java/com/lovelev/mediadock/ui/browse/BrowserViewModel.kt|数据源不可用，请重新添加
+app/src/main/java/com/lovelev/mediadock/ui/browse/BrowserViewModel.kt|数据源地址无效，请重新填写
+app/src/main/java/com/lovelev/mediadock/ui/browse/BrowserViewModel.kt|无法连接服务器
+app/src/main/java/com/lovelev/mediadock/ui/browse/BrowserViewModel.kt|账号或密码不正确
+app/src/main/java/com/lovelev/mediadock/ui/common/LocalFeedback.kt|撤销
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt| 第 $currentSeason 季
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|${it}分钟
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|保存并匹配
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|修改信息
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|共 $total 集（库中 ${entries.size} 集）
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|共 ${entries.size} 集
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|关闭
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|加入片单
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|在线匹配
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|展开
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|年份
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|搜索
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|搜索中
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|播放
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|收起
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|新建并加入
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|新建片单
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|暂无内容
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|更多操作
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|标记为已看
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|标记为未看
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|清除
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|演职人员
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|片名
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|版本
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|第 $season 季
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|继续播放
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailScreen.kt|返回
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailViewModel.kt|应用失败
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailViewModel.kt|搜索失败
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailViewModel.kt|无匹配
+app/src/main/java/com/lovelev/mediadock/ui/detail/DetailViewModel.kt|还不知道时长，先播一下再标记
+app/src/main/java/com/lovelev/mediadock/ui/favorites/FavoritesScreen.kt|共 ${items.size} 部
+app/src/main/java/com/lovelev/mediadock/ui/history/HistoryScreen.kt|接着看
+app/src/main/java/com/lovelev/mediadock/ui/history/HistoryScreen.kt|播放历史
+app/src/main/java/com/lovelev/mediadock/ui/history/HistoryScreen.kt|暂无记录
+app/src/main/java/com/lovelev/mediadock/ui/history/HistoryScreen.kt|返回
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|冒险
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|剧情
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|动作
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|动画
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|历史
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|喜剧
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|家庭
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|悬疑
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|战争
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|爱情
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|短片
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|科幻
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|纪录片
+app/src/main/java/com/lovelev/mediadock/ui/library/GenreRows.kt|音乐
+app/src/main/java/com/lovelev/mediadock/ui/library/LibraryScreen.kt|${scrapeState.matched} 条匹配上 · ${scrapeState.failed} 条没匹配上
+app/src/main/java/com/lovelev/mediadock/ui/library/LibraryScreen.kt|刮削 ${scrapeState.done}/${scrapeState.total}
+app/src/main/java/com/lovelev/mediadock/ui/library/LibraryScreen.kt|已加入「$name」
+app/src/main/java/com/lovelev/mediadock/ui/library/LibraryScreen.kt|已加入片单
+app/src/main/java/com/lovelev/mediadock/ui/library/LibraryScreen.kt|已扫 ${scanState.directories} 个目录 · ${scanState.files} 个视频
+app/src/main/java/com/lovelev/mediadock/ui/library/LibraryScreen.kt|已补齐 ${fillState.filled} 条影片信息
+app/src/main/java/com/lovelev/mediadock/ui/library/LibraryScreen.kt|补齐 ${fillState.done}/${fillState.total}
+app/src/main/java/com/lovelev/mediadock/ui/library/LibraryScreen.kt|补齐 ${fillState.filled} 条 · ${fillState.failed} 条失败
+app/src/main/java/com/lovelev/mediadock/ui/library/LibraryScreen.kt|达到扫描上限，结果可能不完整
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterActions.kt|创建并加入
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterActions.kt|加入片单
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterActions.kt|取消
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterActions.kt|取消收藏
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterActions.kt|收藏
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterActions.kt|新建片单
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterActions.kt|片单名称
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterGrid.kt|${it.episodes.size} 集
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterGrid.kt|共 ${entry.episodes.size} 集
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterGrid.kt|换一批
+app/src/main/java/com/lovelev/mediadock/ui/library/PosterGrid.kt|随机推荐
+app/src/main/java/com/lovelev/mediadock/ui/library/RecommendReason.kt|★${formatRating(shown)} 口碑不错
+app/src/main/java/com/lovelev/mediadock/ui/library/RecommendReason.kt|★${formatRating(shown)} 高分
+app/src/main/java/com/lovelev/mediadock/ui/library/RecommendReason.kt|你收藏的《$title》也是$genre
+app/src/main/java/com/lovelev/mediadock/ui/library/RecommendReason.kt|你收藏过的
+app/src/main/java/com/lovelev/mediadock/ui/library/RecommendReason.kt|看到 $percent% · 接着看
+app/src/main/java/com/lovelev/mediadock/ui/library/WallEntry.kt|(?i)^(?:s|season)\\s*\\d{1,2}$|^第\\s*\\d{1,2}\\s*季$
+app/src/main/java/com/lovelev/mediadock/ui/library/WallEntry.kt|名称
+app/src/main/java/com/lovelev/mediadock/ui/library/WallEntry.kt|年份
+app/src/main/java/com/lovelev/mediadock/ui/library/WallEntry.kt|最近添加
+app/src/main/java/com/lovelev/mediadock/ui/library/WallEntry.kt|评分
+app/src/main/java/com/lovelev/mediadock/ui/library/WallEntry.kt|默认
+app/src/main/java/com/lovelev/mediadock/ui/library/WorkCards.kt|${card.episodeCount} 集
+app/src/main/java/com/lovelev/mediadock/ui/library/WorkCards.kt|共 ${card.episodeCount} 集
+app/src/main/java/com/lovelev/mediadock/ui/library/WorkCards.kt|换一批
+app/src/main/java/com/lovelev/mediadock/ui/library/WorkCards.kt|随机推荐
+app/src/main/java/com/lovelev/mediadock/ui/mine/MineScreen.kt| · ${s.failed} 条失败
+app/src/main/java/com/lovelev/mediadock/ui/mine/MineScreen.kt|共 ${s.files} 个视频
+app/src/main/java/com/lovelev/mediadock/ui/mine/MineScreen.kt|匹配 ${s.matched} 条 · ${s.failed} 条没匹配上
+app/src/main/java/com/lovelev/mediadock/ui/mine/MineScreen.kt|取消补齐（${(fill as DetailFillState.Running).done}/${(fill as DetailFillState.Running).total}）
+app/src/main/java/com/lovelev/mediadock/ui/mine/MineScreen.kt|已扫 ${s.directories} 个目录 · ${s.files} 个视频
+app/src/main/java/com/lovelev/mediadock/ui/mine/MineScreen.kt|本次补齐 ${s.filled} 条
+app/src/main/java/com/lovelev/mediadock/ui/mine/MineScreen.kt|正在拉类型、国家、演职人员
+app/src/main/java/com/lovelev/mediadock/ui/mine/MineScreen.kt|设置
+app/src/main/java/com/lovelev/mediadock/ui/mine/MineScreen.kt|（达到上限）
+app/src/main/java/com/lovelev/mediadock/ui/player/MiniPlayerBar.kt|停止播放
+app/src/main/java/com/lovelev/mediadock/ui/player/MiniPlayerBar.kt|已暂停
+app/src/main/java/com/lovelev/mediadock/ui/player/MiniPlayerBar.kt|播放
+app/src/main/java/com/lovelev/mediadock/ui/player/MiniPlayerBar.kt|暂停
+app/src/main/java/com/lovelev/mediadock/ui/player/MiniPlayerBar.kt|正在播放
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerCapture.kt|已保存到相册
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerCapture.kt|截图保存失败
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerCapture.kt|截图保存失败：${e.message}
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerCapture.kt|截图失败
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerCapture.kt|截图失败：${e.message}
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerCapture.kt|截图失败：拿不到画面
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|$subtitleCount 条
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|${formatClock(duration)}（${formatClock(position)} 已播）
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|不支持
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|丢帧
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|关闭
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|匹配关
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|匹配开
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|只读诊断；不含账号密码或 URL。
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|名称
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|字幕轨
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|已渲染
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|帧率
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|当前刷新率
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|播放诊断
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|支持
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|文件
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|无
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|无解码器
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|时长
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|显示 HDR
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|未渲染
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|未知
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|未记录
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|画面
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|直出
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|直通
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|码率
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|硬件
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|编码
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|视频支持
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|视频格式
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|视频解码
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|解码
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|解锁
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|计划 HDR
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|计划音频
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|详细信息
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|说明
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|路径
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|软件
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|锁定
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|错误
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|音频支持
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|音频格式
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|音频解码
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerComponents.kt|首帧
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt| · 无解码器
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|上一集
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|下一集
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|从本地文件加载…
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|关闭字幕
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|在线搜索…
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|字幕
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|字幕轨
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|字幕（开）
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|截图
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|播放
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|暂停
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|更多
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|画中画
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|诊断
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|详细
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|返回
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerControls.kt|音轨
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|中文
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|中文（简）
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|中文（繁）
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|俄语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|单声道
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|国语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|当前音轨无解码器，播放可能无声
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|当前音轨（$it）无解码器，播放可能无声
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|德语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|意大利语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|播放失败：${error.message ?: 
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|播放失败：服务器返回 HTTP $httpCode
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|文件不存在或路径已失效
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|日语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|服务器已暂时锁定登录，请稍后重试；请勿反复尝试
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|法语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|泰语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|立体声
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|粤语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|英语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|葡萄牙语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|西班牙语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|账号或密码不正确，请返回数据源页重新登录
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|韩语
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerFormatting.kt|音轨 ${index + 1}
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerScreen.kt|${LONG_PRESS_SPEED.toInt()}× 快进
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerScreen.kt|+10 秒
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerScreen.kt|−10 秒
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerScreen.kt|亮度 ${(next * 100).toInt()}%
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerScreen.kt|已挂载字幕
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerScreen.kt|挂载字幕失败
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerScreen.kt|此设备不支持画中画
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerScreen.kt|读不了这个文件
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerScreen.kt|连接播放服务失败
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerScreen.kt|音量 ${next * 100 / maxVolume}%
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerSubtitles.kt|下载 $it
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerSubtitles.kt|下载失败
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerSubtitles.kt|中文
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerSubtitles.kt|全部
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerSubtitles.kt|关闭
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerSubtitles.kt|在线搜索 · ${vm.subtitleProviderName}
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerSubtitles.kt|搜索
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerSubtitles.kt|未配置字幕源
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerSubtitles.kt|片名
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerSubtitles.kt|英文
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerViewModel.kt|搜索失败
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerViewModel.kt|数据源不可用，请重新添加
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerViewModel.kt|未找到匹配字幕
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerViewModel.kt|没有选中要播放的文件
+app/src/main/java/com/lovelev/mediadock/ui/player/PlayerViewModel.kt|解析不出可播的地址
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistDetailViewModel.kt|片单
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|Mooring 片单
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|分享片单
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|创建
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|删除片单
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|取消
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|名称
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|已删除「${deleted.name}」
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|已移出片单
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|排序
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|播放
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|新建片单
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|暂无片单
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|片单
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|片单为空
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|片单已复制
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|移出片单
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistScreen.kt|返回
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistShare.kt|按名称
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistShare.kt|按年份
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistShare.kt|片单：${name.ifBlank { 
+app/src/main/java/com/lovelev/mediadock/ui/playlist/PlaylistShare.kt|默认顺序
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|12 集
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|一部没有封面、片名还挺长的影片
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|共 128 部
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|媒体库
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|媒体库为空
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|扫描媒体库
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|换一批
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|有进度的剧集
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|电影
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|组件汇总 · 浅色
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|组件汇总 · 深色
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryPreviews.kt|随机推荐
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|12 集
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|}（${ListDensity.entries.size} 档）
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|下一步
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|信息提示
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|列表密度
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|副标题只写事实
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|加载失败
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|动作
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|媒体库为空
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|小节标题
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|带进度
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|当前：${if (density == AppDensity.COMPACT) 
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|扫描达到上限
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|提示条
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|无封面长标题占位，两行封顶
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|正在加载
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|海报
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|状态
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|空状态
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|空状态（旧签名）
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|紧凑
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|组件画廊
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|舒适
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|返回
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|连接失败
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|重试
+app/src/main/java/com/lovelev/mediadock/ui/preview/UiGalleryScreen.kt|页面大标题
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|全部
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|剧集
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|加载失败，点击重试
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|动漫
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|动画
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|地区
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|年份
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|影片评分
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|最新上映
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|最新更新
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|最近搜索
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|清除
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|电影
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|电视剧
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|真人秀
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|类型
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|综艺
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|输入影片名称搜索
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchScreen.kt|返回
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchViewModel.kt|2010年代
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchViewModel.kt|2020年代
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchViewModel.kt|全部
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchViewModel.kt|影片评分
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchViewModel.kt|最新上映
+app/src/main/java/com/lovelev/mediadock/ui/search/SearchViewModel.kt|最新更新
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|== 显示 ==
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|== 最近播放 ==
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|== 视频解码 ==
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|== 设备 ==
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|== 音频解码 ==
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|== 音频输出 ==
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|Media3 最大声道 $it
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|Mooring 播放能力 / 诊断
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|丢帧 ${playback.droppedFrames} · 首帧 ${if (playback.firstFrameRendered) 
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|仅解码（当前输出不支持直通）
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|分辨率 ${width}×${height}
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|声道 ${it}
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|帧率 ${it}fps
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|平均亮度 ${it} nits
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|当前 ${it.width}x${it.height}@${it.refreshRate}Hz
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|当前模式：未知
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|支持模式 ${device.display.supportedModes.size} 个
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|文件 ${it.substringAfterLast('/')}
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|最大亮度 ${it} nits
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|直通：
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|硬件
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|视频格式 ${playback.videoFormat ?: 
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|视频解码器 ${playback.videoDecoder ?: 
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|设备能力：尚未读取
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|说明：本报告不含账号密码、URL 或文件内容。
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|软件
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|错误 ${playback.errorCode ?: 
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|音频格式 ${playback.audioFormat ?: 
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesReport.kt|音频解码器 ${playback.audioDecoder ?: 
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesScreen.kt|Mooring 播放诊断
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesScreen.kt|不含账号密码 / URL
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesScreen.kt|刷新
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesScreen.kt|复制
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesScreen.kt|播放能力 / 诊断
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesScreen.kt|正在读取设备能力…
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesScreen.kt|清空诊断
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesScreen.kt|读取中…
+app/src/main/java/com/lovelev/mediadock/ui/settings/CapabilitiesScreen.kt|返回
+app/src/main/java/com/lovelev/mediadock/ui/settings/LogScreen.kt|不含账号密码
+app/src/main/java/com/lovelev/mediadock/ui/settings/LogScreen.kt|加载中…
+app/src/main/java/com/lovelev/mediadock/ui/settings/LogScreen.kt|复制
+app/src/main/java/com/lovelev/mediadock/ui/settings/LogScreen.kt|暂无日志。
+app/src/main/java/com/lovelev/mediadock/ui/settings/LogScreen.kt|清空
+app/src/main/java/com/lovelev/mediadock/ui/settings/LogScreen.kt|运行日志
+app/src/main/java/com/lovelev/mediadock/ui/settings/LogScreen.kt|返回
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsModels.kt|将清空媒体库并需要重新扫描；进度与收藏保留。
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsModels.kt|将清除数据源登录信息。
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsModels.kt|清空媒体库
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsModels.kt|退出登录
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|$sourceCount 个
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|API Read Access Token 或 API Key
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|Mooring 数据源
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|TMDB 凭据
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|下次播放生效；声道上限只限制轨道选择，实际下混由系统/解码器处理。
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|下载新版本
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|中性蓝
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|主题色
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|保存
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|关于
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|关闭
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|列表密度
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|刮削
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|发现新版本 ${state.manifest.versionName}
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|取消
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|只调整字号；字幕自带的字体、颜色、底色与描边保持不变。带特效的字幕（ASS/SSA）不调整。进入播放页后生效。
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|外观
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|大
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|媒体库
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|字号
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|字幕
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|字幕源
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|密码
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|小
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|已保存
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|已是最新版本
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|帧率匹配
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|影片数
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|扫描系统媒体库
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|指定文件夹…
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|播放
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|播放能力 / 诊断
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|数据源
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|文件夹 · ${vm.localFolderLabel}
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|星屿 · 我的网站
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|更新
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|柠檬绿
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|标准
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|检查中…
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|检查更新
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|清空媒体库
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|版本
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|特大
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|确定
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|移除本地文件夹
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|立体声
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|紧凑
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|自动
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|舒适
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|设备、解码器与最近播放
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|账号
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|运行日志
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsScreen.kt|音频声道上限
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|已扫到 ${state.files} 个视频
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|已移除本地文件夹
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|已选择
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|已选择，正在扫描…
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|无法获取该文件夹的持久权限，请选择其他文件夹。
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|未授予视频权限，可使用「指定文件夹」。
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|正在扫描…
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|正在扫描…已找到 ${state.files} 个
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|正在读系统媒体库…
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|重新扫描中…
+app/src/main/java/com/lovelev/mediadock/ui/settings/SettingsViewModel.kt|（达到上限，可能不完整）
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|192.168.1.10 或 host:445
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|API Key（可选，替代账号密码）
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|主机地址
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|共享名
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|名称（用于区分多个源）
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|填服务器地址
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|完成
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|密码
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|已暂停重试。修改上面的输入后才可以再次尝试。
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|已连接，${s.count} 个条目
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|显示密码
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|服务器地址
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|本地
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|根路径（可选）
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|测试连接
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|添加 ${typeLabel(vm.type)}
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|用户名
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|粘贴分享配置
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|编辑 ${typeLabel(vm.type)}
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|进入浏览
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|连接中…
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|隐藏密码
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|默认使用地址中的路径
+app/src/main/java/com/lovelev/mediadock/ui/source/AddSourceScreen.kt|默认使用服务器域名
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|TMDB 密钥
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|剪贴板里没识别到分享配置
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|地址格式不正确
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|媒体服务器
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|字幕源
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|密码
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|已填入分享配置 · ${source.url}
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|认证失败
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|请填写主机地址
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|请填写共享名
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|请填写服务器地址
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|请填写用户名
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|请填写账号密码或 API Key
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|连接失败
+app/src/main/java/com/lovelev/mediadock/ui/source/SourceViewModel.kt|（含 ${extras.joinToString(
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|Mooring 数据源
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|作品与播放进度会保留。
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|关闭
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|凭据损坏
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|凭据无法解密，请编辑并重新填写
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|分享
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|分享配置已复制
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|删除
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|删除数据源
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|取消
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|将删除「${source.name}」的凭据与该源的扫描文件。
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|影响 $it 个文件。
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|数据源
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|暂无数据源
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|本地
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|添加数据源
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|编辑
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesScreen.kt|返回
+app/src/main/java/com/lovelev/mediadock/ui/source/SourcesViewModel.kt|已删除
+app/src/main/java/com/lovelev/mediadock/ui/theme/ThemeMode.kt|浅色
+app/src/main/java/com/lovelev/mediadock/ui/theme/ThemeMode.kt|深色
+app/src/main/java/com/lovelev/mediadock/ui/theme/ThemeMode.kt|跟随系统

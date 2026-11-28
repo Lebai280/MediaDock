@@ -3,9 +3,11 @@ package com.lovelev.mediadock.ui.search
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.paging.PagingData
@@ -44,10 +46,29 @@ data class SearchOptions(
  * 搜索页：FTS4 + SQL 过滤/排序 + Paging 3。
  * 输入防抖 250ms；筛选条件变化立即重新查询（也走同一防抖）。
  */
-class SearchViewModel(private val container: AppContainer) : ViewModel() {
+class SearchViewModel(
+    private val container: AppContainer,
+    private val saved: SavedStateHandle,
+) : ViewModel() {
 
-    private val _state = MutableStateFlow(SearchUiState())
+    // 进程被杀后恢复查询与筛选：这个页面是「压进去」的，重建时不该回到空白搜索
+    private val _state = MutableStateFlow(
+        SearchUiState(
+            query = saved[KEY_QUERY] ?: "",
+            type = saved[KEY_TYPE] ?: "全部",
+            sort = saved[KEY_SORT] ?: "最新更新",
+            genre = saved[KEY_GENRE] ?: "全部",
+            region = saved[KEY_REGION] ?: "全部",
+            year = saved[KEY_YEAR] ?: "全部",
+        ),
+    )
     val state: StateFlow<SearchUiState> = _state.asStateFlow()
+
+    private val history = com.lovelev.mediadock.data.prefs.SearchHistoryStore(container.appContext)
+
+    /** 最近搜索，最新在前。空查询时显示。 */
+    var recents by mutableStateOf(history.load())
+        private set
 
     var options by mutableStateOf(SearchOptions())
         private set
@@ -64,12 +85,41 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { loadOptions() }
     }
 
-    fun editQuery(value: String) = _state.update { it.copy(query = value) }
-    fun setType(value: String) = _state.update { it.copy(type = value) }
-    fun setSort(value: String) = _state.update { it.copy(sort = value) }
-    fun setGenre(value: String) = _state.update { it.copy(genre = value) }
-    fun setRegion(value: String) = _state.update { it.copy(region = value) }
-    fun setYear(value: String) = _state.update { it.copy(year = value) }
+    fun editQuery(value: String) = update { it.copy(query = value) }
+    fun setType(value: String) = update { it.copy(type = value) }
+    fun setSort(value: String) = update { it.copy(sort = value) }
+    fun setGenre(value: String) = update { it.copy(genre = value) }
+    fun setRegion(value: String) = update { it.copy(region = value) }
+    fun setYear(value: String) = update { it.copy(year = value) }
+
+    private fun update(block: (SearchUiState) -> SearchUiState) {
+        _state.update { current ->
+            val next = block(current)
+            saved[KEY_QUERY] = next.query
+            saved[KEY_TYPE] = next.type
+            saved[KEY_SORT] = next.sort
+            saved[KEY_GENRE] = next.genre
+            saved[KEY_REGION] = next.region
+            saved[KEY_YEAR] = next.year
+            next
+        }
+    }
+
+    /** 打开某个结果时记一笔，供下次空查询时直接点回来。 */
+    fun rememberQuery(value: String) {
+        val text = value.trim()
+        if (text.isEmpty()) return
+        val next = (listOf(text) + recents.filterNot { it.equals(text, ignoreCase = true) })
+            .take(MAX_RECENTS)
+        recents = next
+        history.save(next)
+    }
+
+    fun clearQuery() = editQuery("")
+
+    fun clearFilters() = update {
+        it.copy(type = "全部", sort = "最新更新", genre = "全部", region = "全部", year = "全部")
+    }
 
     private suspend fun loadOptions() {
         // 筛选选项只取最近 500 部作品，避免 20k 库全量加载。
@@ -121,8 +171,16 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     companion object {
+        private const val MAX_RECENTS = 8
+        private const val KEY_QUERY = "query"
+        private const val KEY_TYPE = "type"
+        private const val KEY_SORT = "sort"
+        private const val KEY_GENRE = "genre"
+        private const val KEY_REGION = "region"
+        private const val KEY_YEAR = "year"
+
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
-            initializer { SearchViewModel(container) }
+            initializer { SearchViewModel(container, createSavedStateHandle()) }
         }
     }
 }

@@ -9,16 +9,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,20 +34,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.CircleShape
 import com.lovelev.mediadock.ui.common.rememberHapticTick
+import com.lovelev.mediadock.ui.formatClock
+import com.lovelev.mediadock.ui.theme.Space
+import com.lovelev.mediadock.ui.theme.tabularNumbers
 
 /**
- * 外壳底部常驻的「正在播放」条（迷你播放器）。
+ * 迷你播放条：悬浮在底栏上方的圆角卡片。
  *
- * 为什么要有：之前离开播放页就只剩通知栏能控制，想看一眼在放什么、或者暂停一下，
- * 都得重新点进播放页。这条让浏览 / 媒体库 / 详情页都能直接操作。
+ * 与旧版的差别：
+ *  - 不再占满整宽、贴底的一条带；卡片化后与新的扁平底栏区分开；
+ *  - 左侧一个「正在播放」标识块，右侧保留播放/暂停与关闭；
+ *  - 时间用等宽数位，进度 2dp 细线跟随。
  *
- * 没有在播的东西时**整条不渲染**（`title` 为 null 就早退），不留一条空的占位。
+ * 没有在播的东西时整条不渲染（title 为 null 就早退）。
  */
 @Composable
 fun MiniPlayerBar(
@@ -56,32 +62,33 @@ fun MiniPlayerBar(
     val interaction = remember { MutableInteractionSource() }
     val tick = rememberHapticTick()
 
+    val rawFraction =
+        if (vm.duration > 0L) (vm.position.toFloat() / vm.duration).coerceIn(0f, 1f) else 0f
+    val fraction by animateFloatAsState(
+        targetValue = rawFraction,
+        animationSpec = tween(500),
+        label = "miniProgress",
+    )
+
     Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.md),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(16.dp),
+        shadowElevation = 8.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // 顶部一条细进度：动画跟随，避免每 200ms 跳一格
-            val rawFraction =
-                if (vm.duration > 0L) (vm.position.toFloat() / vm.duration).coerceIn(0f, 1f) else 0f
-            val fraction by animateFloatAsState(
-                targetValue = rawFraction,
-                animationSpec = tween(500),
-                label = "miniProgress",
-            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(3.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.outlineVariant),
+                    .height(2.dp)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fraction)
                         .fillMaxHeight()
-                        .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primary),
                 )
             }
@@ -89,9 +96,7 @@ fun MiniPlayerBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // 3 + 53 = 56dp，触摸高度比原先多一档
-                    .height(53.dp)
-                    // 点条身进播放页；按钮是子节点，先拿到事件，不会被这里抢走
+                    .height(58.dp)
                     .clickable(
                         interactionSource = interaction,
                         indication = ripple(),
@@ -99,59 +104,110 @@ fun MiniPlayerBar(
                         tick()
                         onOpen()
                     }
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(
-                    onClick = {
-                        tick()
-                        vm.togglePlay()
-                    },
-                    modifier = Modifier.size(48.dp),
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (vm.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (vm.playing) "暂停" else "播放",
+                        imageVector = Icons.Filled.PlayCircleOutline,
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
 
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 4.dp),
-                ) {
+                Spacer(Modifier.width(Space.md))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    val playingLabel = androidx.compose.ui.res.stringResource(
+                        com.lovelev.mediadock.R.string.player_playing,
+                    )
+                    val pausedLabel = androidx.compose.ui.res.stringResource(
+                        com.lovelev.mediadock.R.string.player_paused,
+                    )
+                    val subtitle = when {
+                        vm.duration > 0L -> buildString {
+                            append(formatClock(vm.position))
+                            append(" / ")
+                            append(formatClock(vm.duration))
+                            if (!vm.playing) {
+                                append(" · ")
+                                append(pausedLabel)
+                            }
+                        }
+                        vm.playing -> playingLabel
+                        else -> pausedLabel
+                    }
                     Text(
-                        text = if (vm.playing) "正在播放" else "已暂停",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall.tabularNumbers(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
 
-                Spacer(Modifier.width(4.dp))
+                IconButton(
+                    onClick = {
+                        tick()
+                        vm.togglePlay()
+                    },
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Icon(
+                        imageVector = if (vm.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (vm.playing) "暂停" else "播放",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
 
                 IconButton(
                     onClick = {
                         tick()
                         vm.stop()
                     },
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(44.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = "停止播放",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
         }
+    }
+}
+
+/** 圆形进度环，播放页与迷你条共用。 */
+@Composable
+internal fun ProgressRing(fraction: Float, size: Int = 40) {
+    Box(
+        modifier = Modifier
+            .size(size.dp)
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.6f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.CircularProgressIndicator(
+            progress = { fraction.coerceIn(0f, 1f) },
+            modifier = Modifier.size(size.dp),
+            strokeWidth = 2.dp,
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.outlineVariant,
+        )
     }
 }

@@ -42,6 +42,9 @@ class AppContainer(context: Context) {
     /** 播放页建 MediaController 要用它（控制器由 ViewModel 持有，见 PlayerViewModel）。 */
     val appContext: Context = context.applicationContext
 
+    /** 网络可用性（只判断「有没有网」，不判断某个服务器是否可达）。 */
+    val network = com.lovelev.mediadock.data.net.NetworkStatus(appContext)
+
     val okHttpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
@@ -94,8 +97,34 @@ class AppContainer(context: Context) {
     /** 「下一个要播的文件」，由浏览页/媒体库写入、播放页读取。 */
     val playbackSelection: PlaybackSelection = PlaybackSelection()
 
+    /** 夸克：节点映射、直链请求头、播放解析。 */
+    val quarkNodes = com.lovelev.mediadock.data.quark.QuarkNodeStore(appContext)
+    val quarkStreamHeaders = com.lovelev.mediadock.data.quark.QuarkStreamHeaders()
+
+    /** 构造一个夸克客户端；服务端轮换 cookie 时写回加密存储。 */
+    fun quarkClient(
+        source: com.lovelev.mediadock.data.source.SourceConfig,
+        onRotated: (suspend (String) -> Unit)? = null,
+    ) = com.lovelev.mediadock.data.quark.QuarkClient(okHttpClient, source.password) { rotated ->
+        onRotated?.invoke(rotated) ?: sources.save(source.copy(password = rotated))
+    }
+
+    /** 测试阶段还没有源条目时直接拿 cookie 建客户端。 */
+    fun quarkClient(
+        cookie: String,
+        onRotated: suspend (String) -> Unit,
+    ) = com.lovelev.mediadock.data.quark.QuarkClient(okHttpClient, cookie, onRotated)
+
     /** 库路径 → 播放地址；播放页与 StreamInfo 探针共用。 */
-    val playableUrlResolver: PlayableUrlResolver by lazy { PlayableUrlResolver(credentials) }
+    val playableUrlResolver: PlayableUrlResolver by lazy {
+        PlayableUrlResolver(
+            credentials,
+            com.lovelev.mediadock.data.quark.QuarkPlayback(
+                quarkNodes,
+                quarkStreamHeaders,
+            ) { quarkClient(it) },
+        )
+    }
 
     /**
      * 播放与探测共用同一套数据源路由：smb:// 走 SMB，其余交给 DefaultDataSource
@@ -106,7 +135,11 @@ class AppContainer(context: Context) {
             smbFactory = SmbDataSource.Factory { sources.cachedAll() },
             otherFactory = DefaultDataSource.Factory(
                 appContext,
-                MultiSourceHttpDataSource.Factory(mediaOkHttpClient) { sources.cachedAll() },
+                MultiSourceHttpDataSource.Factory(
+                    mediaOkHttpClient,
+                    { sources.cachedAll() },
+                    { url -> quarkStreamHeaders.forUrl(url) },
+                ),
             ),
         )
     }

@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -84,6 +85,8 @@ import coil3.compose.AsyncImage
 import com.lovelev.mediadock.core.model.BadgeSupport
 import com.lovelev.mediadock.ui.common.pressScale
 import com.lovelev.mediadock.ui.common.rememberHapticTick
+import com.lovelev.mediadock.ui.theme.Overlay
+import com.lovelev.mediadock.ui.theme.tabularNumbers
 import com.lovelev.mediadock.core.model.MediaSpecBadges
 import com.lovelev.mediadock.core.model.SpecBadge
 import com.lovelev.mediadock.data.local.EpisodeMeta
@@ -241,7 +244,7 @@ fun DetailScreen(
                 // ---- 标题 + 元数据（爆米花式：图下、左对齐）----
                 Text(
                     text = titleLine,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = OnBackdrop,
                     maxLines = 2,
@@ -297,34 +300,52 @@ fun DetailScreen(
 
                 Spacer(Modifier.height(18.dp))
 
-                // ---- 白色播放按钮（爆米花样式）----
-                Surface(
-                    onClick = {
-                        tick()
-                        onPlay(playPath, playQueue)
-                    },
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color.White,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                // ---- 主操作：播放胶囊 + 收藏圆钮 ----
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
+                    Surface(
+                        onClick = {
+                            tick()
+                            onPlay(playPath, playQueue)
+                        },
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f).height(54.dp),
                     ) {
-                        Icon(
-                            Icons.Filled.PlayArrow,
-                            contentDescription = null,
-                            tint = Color(0xFF141414),
-                            modifier = Modifier.size(24.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = if (playPosition > 0L) "继续播放" else "播放",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF141414),
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(24.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (playPosition > 0L) "继续播放" else "播放",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = 0.12f),
+                        modifier = Modifier.size(54.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            HeartButton(
+                                isFavorite = sample.path in favorites,
+                                onToggle = { vm.toggleFavorite(sample.path) },
+                                outlineTint = Color.White,
+                            )
+                        }
                     }
                 }
 
@@ -348,14 +369,6 @@ fun DetailScreen(
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    HeartButton(
-                        isFavorite = sample.path in favorites,
-                        onToggle = { vm.toggleFavorite(sample.path) },
-                        outlineTint = Color.White,
-                    )
-                }
 
                 if (isSeries) {
                     Spacer(Modifier.height(20.dp))
@@ -426,7 +439,7 @@ private const val OVERVIEW_COLLAPSED_LINES = 4
  * 取不到海报色（没图 / 没网 / 解码失败）时的中性底色 —— 一块深色竖向渐变。
  * 用纯黑会让整页是一片死黑、看着像坏了。
  */
-private val NeutralPageTone = Color(0xFF1B2126)
+private val NeutralPageTone = Overlay.PageToneFallback
 
 /** 页面底色亮度上限：白字压上去要读得清，同时还能看出是海报那个色。 */
 private const val PAGE_TONE_LUMINANCE = 0.30f
@@ -434,7 +447,7 @@ private const val PAGE_TONE_LUMINANCE = 0.30f
 private val OnBackdrop = Color.White
 private val OnBackdropDim = Color.White.copy(alpha = 0.82f)
 private val OnBackdropFaint = Color.White.copy(alpha = 0.60f)
-private val NoticeTint = Color(0xFFFFB4AB)
+private val NoticeTint = Overlay.Notice
 private val HairLine = Color.White.copy(alpha = 0.14f)
 
 /** 压在图上那几行白字的投影：亮底色上也读得清（配合大图下半部的压暗）。 */
@@ -932,7 +945,7 @@ private fun SpecBadgesRow(badges: List<SpecBadge>) {
         badges.forEach { badge ->
             val color = when (badge.support) {
                 BadgeSupport.SUPPORTED -> OnBackdrop
-                BadgeSupport.UNSUPPORTED -> Color(0xFFFF8A80)
+                BadgeSupport.UNSUPPORTED -> Overlay.DangerOnDark
                 BadgeSupport.UNKNOWN -> OnBackdropDim
             }
             Surface(
@@ -956,7 +969,7 @@ private fun VersionChip(text: String, selected: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         shape = CircleShape,
         color = if (selected) Color.White else Color.White.copy(alpha = 0.14f),
-        contentColor = if (selected) Color(0xFF141414) else OnBackdrop,
+        contentColor = if (selected) Overlay.OnLightFill else OnBackdrop,
         modifier = Modifier.height(28.dp),
     ) {
         Text(
@@ -968,30 +981,33 @@ private fun VersionChip(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 季标签：爆米花式的文字 tab + 选中下划线。 */
+/** 季标签：胶囊 chip，选中填强调色；点当前季仍表示「展开全部」。 */
 @Composable
 private fun SeasonTabs(seasons: List<Int>, selected: Int?, onSelect: (Int) -> Unit) {
-    Row(
+    LazyRow(
         modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(26.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        seasons.forEach { season ->
+        items(seasons, key = { it }) { season ->
             val active = season == selected
-            Column(
-                modifier = Modifier.clickable { onSelect(season) },
-                horizontalAlignment = Alignment.CenterHorizontally,
+            val tick = rememberHapticTick()
+            Surface(
+                onClick = {
+                    tick()
+                    onSelect(season)
+                },
+                shape = CircleShape,
+                color = if (active) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    Color.White.copy(alpha = 0.10f)
+                },
+                contentColor = if (active) MaterialTheme.colorScheme.onPrimary else OnBackdrop,
             ) {
                 Text(
                     text = "第 $season 季",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (active) OnBackdrop else OnBackdropFaint,
-                )
-                Spacer(Modifier.height(4.dp))
-                Box(
-                    modifier = Modifier
-                        .width(28.dp)
-                        .height(2.dp)
-                        .background(if (active) OnBackdrop else Color.Transparent),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
         }
@@ -1070,6 +1086,9 @@ private fun EpisodeCard(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val tick = rememberHapticTick()
+    val shape = RoundedCornerShape(12.dp)
+    val number = episode.episode?.toString()?.padStart(2, '0')
+
     Column(
         modifier = modifier
             .pressScale(interaction)
@@ -1083,8 +1102,15 @@ private fun EpisodeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color.White.copy(alpha = 0.10f)),
+                .clip(shape)
+                .background(Color.White.copy(alpha = 0.08f))
+                .then(
+                    if (isCurrent) {
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             meta?.stillPath?.let { still ->
                 AsyncImage(
@@ -1094,19 +1120,42 @@ private fun EpisodeCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            // 底部压暗，编号与时长才读得清
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.55f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.55f),
+                        ),
+                    ),
+            )
+            number?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(34.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.45f)),
+                    .background(Color.Black.copy(alpha = 0.42f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Filled.PlayArrow,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
             val metaRuntime = meta?.runtimeMinutes
@@ -1119,13 +1168,13 @@ private fun EpisodeCard(
             durationLabel?.let {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tabularNumbers(),
                     color = Color.White,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(6.dp)
-                        .background(Color.Black.copy(alpha = 0.60f), RoundedCornerShape(4.dp))
-                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
             val fraction = progress?.takeIf { it.durationMs > 0L }
@@ -1142,12 +1191,10 @@ private fun EpisodeCard(
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            text = buildString {
-                episode.episode?.let { append("$it. ") }
-                append(meta?.name?.takeIf { it.isNotBlank() } ?: episode.name.substringBeforeLast('.'))
-            },
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = if (isCurrent) FontWeight.SemiBold else null,
+            text = meta?.name?.takeIf { it.isNotBlank() }
+                ?: episode.name.substringBeforeLast('.'),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
             color = if (isCurrent) MaterialTheme.colorScheme.primary else OnBackdrop,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1161,7 +1208,7 @@ private fun RatingBadge(rating: Double) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(Color(0xFF2BB24C))
+            .background(Overlay.Success)
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Text(
@@ -1177,12 +1224,24 @@ private fun RatingBadge(rating: Double) {
 private fun CastRow(cast: List<CastMember>) {
     if (cast.isEmpty()) return
     Column(modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) {
-        Text(
-            text = "演职人员",
-            style = MaterialTheme.typography.titleSmall,
-            color = OnBackdrop,
+        Row(
             modifier = Modifier.padding(start = 20.dp, bottom = 10.dp),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 3.dp, height = 15.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "演职人员",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = OnBackdrop,
+            )
+        }
         LazyRow(
             contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),

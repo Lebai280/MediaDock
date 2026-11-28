@@ -45,11 +45,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lovelev.mediadock.data.local.MediaItemEntity
 import com.lovelev.mediadock.data.tmdb.TmdbClient
+import com.lovelev.mediadock.ui.common.PosterTile
 import com.lovelev.mediadock.ui.common.pressScale
 import com.lovelev.mediadock.ui.common.rememberHapticTick
 
 /** 横滑行里一块海报的宽度。 */
-internal val SECTION_CARD_WIDTH = 104.dp
+internal val SECTION_CARD_WIDTH = 112.dp
 
 /** 小节标题与它下面那排海报之间的间距。 */
 private val ROW_TITLE_GAP = 8.dp
@@ -243,13 +244,13 @@ fun SectionRow(
         RowHeader(title = title, count = count, onAction = null, actionLabel = "")
         Spacer(Modifier.height(ROW_TITLE_GAP))
 
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(entries, key = { it.key }) { entry ->
                 PosterCard(
                     entry = entry,
                     fraction = wallFraction(entry, progress),
                     onClick = { onOpenDetail(entry.paths()) },
-                    modifier = Modifier.width(SECTION_CARD_WIDTH).aspectRatio(2f / 3f),
+                    modifier = Modifier.width(SECTION_CARD_WIDTH),
                 )
             }
         }
@@ -311,16 +312,18 @@ fun PosterGrid(
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 104.dp),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         items(wall, key = { it.key }) { entry ->
-            PosterCard(
-                entry = entry,
-                fraction = wallFraction(entry, progress),
+            PosterTile(
+                title = entry.sample.parsedTitle.ifBlank { entry.sample.name },
+                posterModel = entry.sample.posterPath?.let { TmdbClient.posterModel(it) },
+                badge = (entry as? WallEntry.Series)?.let { "${it.episodes.size} 集" },
+                progress = wallFraction(entry, progress) ?: 0f,
                 onClick = { onOpenDetail(entry.paths()) },
-                modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -335,68 +338,15 @@ internal fun PosterCard(
     modifier: Modifier = Modifier,
 ) {
     val sample = entry.sample
-    val interaction = remember { MutableInteractionSource() }
-    val tick = rememberHapticTick()
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier
-            .pressScale(interaction)
-            .clickable(
-                interactionSource = interaction,
-                indication = ripple(),
-                onClick = { tick(); onClick() },
-            ),
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            val poster = sample.posterPath
-            if (poster != null) {
-                AsyncImage(
-                    model = TmdbClient.posterModel(poster),
-                    contentDescription = sample.parsedTitle,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                // 还没匹配上：拿解析出来的片名占位，比整串文件名强
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(8.dp)) {
-                    Text(
-                        text = sample.parsedTitle.ifBlank { sample.name },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            if (entry is WallEntry.Series) {
-                Surface(
-                    color = Color.Black.copy(alpha = 0.66f),
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp),
-                ) {
-                    Text(
-                        text = "${entry.episodes.size} 集",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                    )
-                }
-            }
-
-            fraction?.takeIf { it > 0f }?.let {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth(it)
-                        .height(3.dp)
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-            }
-        }
-    }
+    PosterTile(
+        title = sample.parsedTitle.ifBlank { sample.name },
+        posterModel = sample.posterPath?.let { TmdbClient.posterModel(it) },
+        placeholderModel = sample.posterPath?.let { TmdbClient.posterModel(it, width = 92) },
+        badge = (entry as? WallEntry.Series)?.let { "${it.episodes.size} 集" },
+        progress = fraction ?: 0f,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }
 
 /**

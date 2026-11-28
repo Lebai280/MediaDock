@@ -14,6 +14,7 @@ import com.lovelev.mediadock.data.webdav.WebDavUrl
 /** 库路径 → 播放地址。播放页与 StreamInfo 探针共用，保证两处解析完全一致。 */
 class PlayableUrlResolver(
     private val credentials: SecureCredentialStore,
+    private val quarkPlayback: com.lovelev.mediadock.data.quark.QuarkPlayback,
 ) {
 
     /** 裸路径归旧 WebDAV 源；限定路径按前缀找源。 */
@@ -55,6 +56,7 @@ class PlayableUrlResolver(
             SourceType.WEBDAV -> WebDavUrl.rootCollection(source.url, source.rootPath)
                 ?.let { WebDavUrl.child(it, key).toString() }
             SourceType.SMB -> SmbUrl.build(source, key)
+            SourceType.QUARK -> source?.let { quarkPlayback.resolve(it, key) }
             SourceType.EMBY, SourceType.JELLYFIN -> {
                 val itemId = key.removePrefix("item:")
                 if (itemId.isBlank()) null

@@ -140,3 +140,85 @@ dependencies {
     // S3 spike dependency (SMB); DLNA uses an in-house SSDP/SOAP controller.
     androidTestImplementation(libs.smbj)
 }
+
+/**
+ * 设计约束检查：feature 代码里不允许出现裸色值 `Color(0x...)`。
+ * 颜色只能来自主题（`MaterialTheme.colorScheme`）或 ui/theme 里的调色板。
+ *
+ * 单独的任务，不挂到 assemble —— 需要时手动跑：
+ *   ./gradlew :app:designTokenCheck
+ */
+tasks.register("designTokenCheck") {
+    group = "verification"
+    description = "禁止 feature 代码出现裸色值"
+    doLast {
+        val uiRoot = file("src/main/java/com/lovelev/mediadock/ui")
+        val pattern = Regex("""Color\(\s*0x""")
+        val offenders = mutableListOf<String>()
+        uiRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .filterNot { it.path.replace(File.separatorChar, '/').contains("/ui/theme/") }
+            .forEach { file ->
+                file.readLines().forEachIndexed { index, line ->
+                    if (pattern.containsMatchIn(line)) {
+                        offenders += "${file.relativeTo(projectDir)}:${index + 1}"
+                    }
+                }
+            }
+        if (offenders.isNotEmpty()) {
+            throw GradleException(
+                "feature 代码里出现裸色值（改走 MaterialTheme.colorScheme）：\n" +
+                    offenders.joinToString("\n") { "  $it" },
+            )
+        }
+        logger.lifecycle("designTokenCheck: OK")
+    }
+}
+
+/**
+ * 硬编码中文检查（棘轮）：存量在 tools/hardcoded_strings_baseline.txt 里，
+ * 只拦**新增**的中文串。新界面必须走 res/values/strings.xml。
+ *
+ *   ./gradlew :app:hardcodedStringCheck
+ */
+tasks.register("hardcodedStringCheck") {
+    group = "verification"
+    description = "禁止新增硬编码中文（存量见基线）"
+    doLast {
+        val uiRoot = file("src/main/java/com/lovelev/mediadock/ui")
+        val chinese = Regex("[\\u4e00-\\u9fff]")
+        val literal = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
+        val found = sortedSetOf<String>()
+        uiRoot.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .forEach { file ->
+                val rel = file.relativeTo(rootProject.projectDir).path.replace(File.separatorChar, '/')
+                file.readLines().forEach { line ->
+                    val trimmed = line.trim()
+                    if (trimmed.startsWith("//") || trimmed.startsWith("*") || line.contains("AppLog")) {
+                        return@forEach
+                    }
+                    literal.findAll(line).forEach { match ->
+                        val value = match.groupValues[1]
+                        if (chinese.containsMatchIn(value)) {
+                            found += rel + "|" + value
+                        }
+                    }
+                }
+            }
+        val baselineFile = rootProject.file("tools/hardcoded_strings_baseline.txt")
+        val baseline = if (baselineFile.exists()) {
+            baselineFile.readLines().filter { it.isNotBlank() }.toSet()
+        } else {
+            emptySet()
+        }
+        val added = found - baseline
+        if (added.isNotEmpty()) {
+            throw GradleException(
+                "发现新的硬编码中文，请迁到 res/values/strings.xml：\n" +
+                    added.joinToString("\n") { "  $it" },
+            )
+        }
+        logger.lifecycle("hardcodedStringCheck: OK（存量 ${found.size} 处，基线 ${baseline.size}）")
+    }
+}

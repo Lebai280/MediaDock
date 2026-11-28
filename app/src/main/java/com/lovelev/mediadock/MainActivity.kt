@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
@@ -29,9 +31,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -42,12 +46,17 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,6 +81,7 @@ import com.lovelev.mediadock.ui.theme.resolveDark
 import com.lovelev.mediadock.ui.theme.ThemeMode
 import com.lovelev.mediadock.ui.browse.BrowserScreen
 import com.lovelev.mediadock.ui.browse.BrowserViewModel
+import com.lovelev.mediadock.ui.common.LocalSnackbarHost
 import com.lovelev.mediadock.ui.common.rememberHapticTick
 import com.lovelev.mediadock.ui.detail.DetailScreen
 import com.lovelev.mediadock.ui.detail.DetailViewModel
@@ -102,6 +112,7 @@ import com.lovelev.mediadock.ui.settings.SettingsViewModel
 import com.lovelev.mediadock.ui.source.AddSourceScreen
 import com.lovelev.mediadock.ui.source.SourceViewModel
 import com.lovelev.mediadock.ui.theme.MediaDockTheme
+import com.lovelev.mediadock.ui.theme.Motion
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -120,8 +131,14 @@ class MainActivity : ComponentActivity() {
             // 主题三态：跟随系统 / 浅色 / 深色（设置 → 外观 里切）
             val storedMode by appVm.themeMode.collectAsState()
             val themeMode = ThemeMode.fromStored(storedMode)
+            val accentPref by appVm.accent.collectAsState()
+            val accentTheme = when (accentPref) {
+                com.lovelev.mediadock.data.prefs.AccentChoice.NEUTRAL ->
+                    com.lovelev.mediadock.ui.theme.AccentTheme.NEUTRAL
+                else -> com.lovelev.mediadock.ui.theme.AccentTheme.LIME
+            }
 
-            MediaDockTheme(darkTheme = themeMode.resolveDark()) {
+            MediaDockTheme(darkTheme = themeMode.resolveDark(), accent = accentTheme) {
                 val navController = rememberNavController()
 
                 val start = appVm.startRoute.collectAsState().value
@@ -139,12 +156,25 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** 四个 Tab 的顺序就是参考图里的顺序：媒体库在最左，启动也落在它上面。 */
+/** 三个 Tab：媒体库在最左，启动也落在它上面。label 存资源 id，切换逻辑按 route 判断。 */
+private data class HomeTab(
+    val route: String,
+    val labelRes: Int,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector? = null,
+    val isSearch: Boolean = false,
+)
+
 private val TABS = listOf(
-    Triple(Routes.LIBRARY, "媒体库", Icons.Filled.Home),
-    Triple(Routes.FAVORITES, "收藏", Icons.Filled.FavoriteBorder),
-    // 浏览与设置已经收进「我的」（照 NagoMusic 的 profile 页）——底部只留三个
-    Triple(Routes.MINE, "我的", Icons.Filled.Person),
+    HomeTab(Routes.LIBRARY, R.string.nav_library, Icons.Filled.Home),
+    HomeTab(
+        Routes.FAVORITES,
+        R.string.nav_favorites,
+        Icons.Filled.FavoriteBorder,
+        Icons.Filled.Favorite,
+    ),
+    HomeTab(Routes.SEARCH, R.string.nav_search, Icons.Filled.Search, isSearch = true),
+    HomeTab(Routes.MINE, R.string.nav_mine, Icons.Filled.Person),
 )
 
 /**
@@ -161,8 +191,14 @@ private fun HomeScaffold(
 ) {
     val entry by navController.currentBackStackEntryAsState()
     val currentRoute = entry?.destination?.route
-    val onTab = TABS.any { it.first == currentRoute }
+    val onTab = TABS.any { it.route == currentRoute && !it.isSearch }
     val tick = rememberHapticTick()
+
+    val densityPref by appVm.listDensity.collectAsState()
+    val appDensity = when (densityPref) {
+        com.lovelev.mediadock.data.prefs.ListDensity.COMPACT -> com.lovelev.mediadock.ui.theme.AppDensity.COMPACT
+        else -> com.lovelev.mediadock.ui.theme.AppDensity.COMFORTABLE
+    }
 
     // 迷你播放条挂在外壳上（活动级），不会因为进出播放页被清掉。
     // 播放页自己不显示它 —— 那里整屏都在播，再挂一条是多余的。
@@ -178,13 +214,38 @@ private fun HomeScaffold(
     // 详情页整页深色，系统栏图标必须是浅色；其余页面跟随 App 主题
     SystemBarAppearance(currentRoute, darkTheme)
 
+    // 全局提示宿主：删除后可撤销、错误可重试。页面通过 LocalSnackbarHost 取用。
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    CompositionLocalProvider(
+        com.lovelev.mediadock.ui.theme.LocalAppDensity provides appDensity,
+        com.lovelev.mediadock.ui.theme.LocalDensitySetter provides { next ->
+            appVm.setListDensity(
+                when (next) {
+                    com.lovelev.mediadock.ui.theme.AppDensity.COMPACT ->
+                        com.lovelev.mediadock.data.prefs.ListDensity.COMPACT
+                    else -> com.lovelev.mediadock.data.prefs.ListDensity.COMFORTABLE
+                },
+            )
+        },
+        com.lovelev.mediadock.ui.theme.LocalAccentSetter provides { next ->
+            appVm.setAccent(
+                when (next) {
+                    com.lovelev.mediadock.ui.theme.AccentTheme.NEUTRAL ->
+                        com.lovelev.mediadock.data.prefs.AccentChoice.NEUTRAL
+                    else -> com.lovelev.mediadock.data.prefs.AccentChoice.LIME
+                },
+            )
+        },
+    ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             // 尺寸对齐 NagoMusic：底栏 56dp + 迷你条 52dp + 缝 6dp + 离底 6dp。
             // M3 的 NavigationBar 默认 80dp（内部是 defaultMinSize，所以外面给 .height 能压下来），
             // 80 在手机上明显偏高。
-            Column {
+            Column(modifier = Modifier.navigationBarsPadding()) {
                 AnimatedVisibility(
                     // 停止播放时标题变 null，也要走退出动画，而不是瞬间塌掉
                     visible = showMini && nowPlaying.title != null,
@@ -192,6 +253,7 @@ private fun HomeScaffold(
                     exit = fadeOut(tween(140)) + shrinkVertically(tween(180)),
                 ) {
                     Column {
+                        Spacer(Modifier.height(6.dp))
                         MiniPlayerBar(
                             vm = nowPlaying,
                             onOpen = {
@@ -205,44 +267,27 @@ private fun HomeScaffold(
                     }
                 }
                 if (onTab) {
-                    // 底部：左边是三个 Tab，右边一颗圆形搜索按钮 —— 照 NagoMusic 的底栏。
-                    // 搜索不再是首页顶上的输入框，而是点这里进独立搜索页。
-                    // 整条做成**悬浮圆角胶囊**（用户要求导航栏圆角），和内容区留出间距。
-                    Surface(
-                        shape = RoundedCornerShape(30.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 3.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            // 覆盖 M3 默认：它默认的 secondaryContainer 是淡紫的，跟柠檬绿不搭；
-                            // 选中态改成淡柠檬绿胶囊 + 深色字（浅色主题下才读得清）。
-                            NavigationBar(
-                                containerColor = Color.Transparent,
-                                // 底部内边距由外面这个 Row 统一给，否则按钮和导航栏会一高一低
-                                windowInsets = WindowInsets(0),
-                                modifier = Modifier.weight(1f).height(56.dp),
+                    // 扁平底栏：图标 + 小字，四个等宽目的地；强调色只给选中态。
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        Column {
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(58.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                TABS.forEach { (route, label, icon) ->
-                                    TabItem(route, label, icon, currentRoute, navController)
+                                TABS.forEach { tab ->
+                                    TabItem(
+                                        tab = tab,
+                                        currentRoute = currentRoute,
+                                        navController = navController,
+                                        modifier = Modifier.weight(1f),
+                                    )
                                 }
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            FilledIconButton(
-                                onClick = {
-                                    tick()
-                                    navController.navigate(Routes.SEARCH)
-                                },
-                                shape = CircleShape,
-                                modifier = Modifier.size(56.dp),
-                            ) {
-                                Icon(Icons.Filled.Search, contentDescription = "搜索")
                             }
                         }
                     }
@@ -259,13 +304,16 @@ private fun HomeScaffold(
             } else {
                 Modifier.padding(insets)
             }
-        AppNavHost(
-            navController = navController,
-            startRoute = start,
-            modifier = contentModifier,
-            appVm = appVm,
-            factories = factories,
-        )
+        CompositionLocalProvider(LocalSnackbarHost provides snackbarHostState) {
+            AppNavHost(
+                navController = navController,
+                startRoute = start,
+                modifier = contentModifier,
+                appVm = appVm,
+                factories = factories,
+            )
+        }
+    }
     }
 }
 
@@ -286,51 +334,52 @@ private fun NavHostController.switchTab(route: String) {
 }
 
 @Composable
-private fun RowScope.TabItem(
-    route: String,
-    label: String,
-    icon: ImageVector,
+private fun TabItem(
+    tab: HomeTab,
     currentRoute: String?,
     navController: NavHostController,
+    modifier: Modifier = Modifier,
 ) {
-    val selected = currentRoute == route
+    val selected = currentRoute == tab.route
+    val label = androidx.compose.ui.res.stringResource(tab.labelRes)
     val tick = rememberHapticTick()
-    // 选中态轻微放大：底栏没有文字，这点缩放是唯一能被眼睛抓到的切换反馈
-    val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.08f else 1f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = 700f),
-        label = "tabIconScale",
-    )
-    NavigationBarItem(
-        selected = selected,
-        onClick = {
-            // saveState/restoreState 让每个 Tab 各自记住自己的浏览位置，来回切不会越堆越深
-            if (!selected) {
-                tick()
-                navController.switchTab(route)
-            }
-        },
-        // 只放图标不放文字（用户要求）；label 仍保留给无障碍朗读
-        icon = {
-            // 收藏那个按主流做法：未选中空心、选中实心
-            val shown = if (label == "收藏" && selected) Icons.Filled.Favorite else icon
-            Icon(
-                imageVector = shown,
-                contentDescription = label,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
-                },
-            )
-        },
-        colors = NavigationBarItemDefaults.colors(
-            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-            selectedIconColor = MaterialTheme.colorScheme.onSurface,
-            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
-    )
+    val color = if (selected) {
+        MaterialTheme.colorScheme.onBackground
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                if (tab.isSearch) {
+                    tick()
+                    navController.navigate(Routes.SEARCH)
+                } else if (!selected) {
+                    tick()
+                    navController.switchTab(tab.route)
+                }
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = if (selected) tab.selectedIcon ?: tab.icon else tab.icon,
+            contentDescription = label,
+            tint = color,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
@@ -362,12 +411,12 @@ private fun AppNavHost(
         modifier = modifier,
         // 页面切换：淡入 + 一点点横向位移。幅度很小（1/20 屏宽），只为不硬切。
         enterTransition = {
-            fadeIn(tween(200)) + slideInHorizontally(tween(200)) { it / 20 }
+            fadeIn(tween(Motion.normal)) + slideInHorizontally(tween(Motion.normal)) { it / 20 }
         },
-        exitTransition = { fadeOut(tween(140)) },
-        popEnterTransition = { fadeIn(tween(200)) },
+        exitTransition = { fadeOut(tween(Motion.fast)) },
+        popEnterTransition = { fadeIn(tween(Motion.normal)) },
         popExitTransition = {
-            fadeOut(tween(140)) + slideOutHorizontally(tween(200)) { it / 20 }
+            fadeOut(tween(Motion.fast)) + slideOutHorizontally(tween(Motion.normal)) { it / 20 }
         },
     ) {
         composable(Routes.ADD_SOURCE) {
@@ -453,6 +502,14 @@ private fun AppNavHost(
             CapabilitiesScreen(vm = vm, onBack = { navController.popBackStack() })
         }
 
+        if (BuildConfig.DEBUG) {
+            composable(Routes.UI_GALLERY) {
+                com.lovelev.mediadock.ui.preview.UiGalleryScreen(
+                    onBack = { navController.popBackStack() },
+                )
+            }
+        }
+
         composable(Routes.MINE) {
             val vm: LibraryViewModel = viewModel(factory = factories.library)
             MineScreen(
@@ -463,6 +520,7 @@ private fun AppNavHost(
                 onOpenBrowse = { navController.navigate(Routes.BROWSE) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenLogs = { navController.navigate(Routes.LOGS) },
+                onOpenGallery = { navController.navigate(Routes.UI_GALLERY) },
             )
         }
 

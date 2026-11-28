@@ -27,12 +27,17 @@ import okhttp3.OkHttpClient
 class MultiSourceHttpDataSource(
     private val client: OkHttpClient,
     private val sources: () -> List<SourceConfig>,
+    /** 直链注册表：夸克等 CDN 链接按 URL 精确取请求头。 */
+    private val streamHeadersFor: (String) -> Map<String, String>? = { null },
 ) : DataSource {
 
     private val delegate: OkHttpDataSource = OkHttpDataSource.Factory(client).createDataSource()
 
     override fun open(dataSpec: DataSpec): Long {
         val uri = dataSpec.uri
+        streamHeadersFor(uri.toString())?.forEach { (name, value) ->
+            delegate.setRequestProperty(name, value)
+        }
         val source = SourceUrlMatcher.bestMatch(
             sources(),
             SourceUrlMatcher.UrlParts(
@@ -74,7 +79,9 @@ class MultiSourceHttpDataSource(
     class Factory(
         private val client: OkHttpClient,
         private val sources: () -> List<SourceConfig>,
+        private val streamHeadersFor: (String) -> Map<String, String>? = { null },
     ) : DataSource.Factory {
-        override fun createDataSource(): DataSource = MultiSourceHttpDataSource(client, sources)
+        override fun createDataSource(): DataSource =
+            MultiSourceHttpDataSource(client, sources, streamHeadersFor)
     }
 }

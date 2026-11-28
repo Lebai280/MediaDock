@@ -96,6 +96,9 @@ class PlaylistDetailViewModel(
 
     suspend fun remove(path: String) = container.playlists.remove(id, path)
 
+    /** 撤销「移出片单」用。 */
+    suspend fun add(path: String) = container.playlists.add(id, path)
+
     fun shareText(): String = buildPlaylistShareText(
         name = state.value.title,
         sortedRows = state.value.sortedRows,

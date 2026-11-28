@@ -258,7 +258,14 @@ private fun PlayerSurface(
         }
     }
     var title by remember {
-        mutableStateOf(ready.items.getOrNull(ready.startIndex)?.path?.substringAfterLast('/').orEmpty())
+        // 播放页标题同样用解析后的片名，和媒体库/迷你条一致；解析不到才退回文件名
+        val startPath = ready.items.getOrNull(ready.startIndex)?.path
+        mutableStateOf(
+            startPath?.let {
+                runCatching { com.lovelev.mediadock.core.data.identityOf(it).title }.getOrNull()
+            }?.takeIf { it.isNotBlank() }
+                ?: startPath?.substringAfterLast('/').orEmpty(),
+        )
     }
 
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }

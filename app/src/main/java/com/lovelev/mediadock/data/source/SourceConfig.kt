@@ -27,7 +27,7 @@ data class SourceConfig(
     val credentialOk: Boolean = true,
 ) {
     val isFileSource: Boolean
-        get() = type == SourceType.WEBDAV || type == SourceType.SMB
+        get() = type == SourceType.WEBDAV || type == SourceType.SMB || type == SourceType.QUARK
 
     val isCatalogSource: Boolean
         get() = type == SourceType.EMBY || type == SourceType.JELLYFIN
