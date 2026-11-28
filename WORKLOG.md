@@ -3197,6 +3197,29 @@ TV 端接口（`open-api-drive.quark.cn`）才是唯一能返回可播放直链�
 
 ---
 
+### 2026-11-28 · 0.16.0 发布
+
+**版本**：`versionCode 38` / `0.16.0`；签名 APK **20,000,793 B**，sha256
+`11f1ed5c3aff11040a35d2693386ff8855c3888b09b85b563b913c52e40c608d`（本地与服务器一致）。
+内容：Astryx 界面改版（设置类页面 + 播放页）、豆瓣匹配、SubHD 字幕、详细页带宽/缓冲、
+首页分类标签重做；夸克画质分档尝试转码接口（真机仍为原画，已记录）。
+
+**站点**：`/var/www/portal/mediadock/` 已更新 `MediaDock-0.16.0.apk`、`version.json`（vc38）、
+`index.html`（备份 `index.html.bak-0.15.2`，版本号与日期 2026-11-28 已同步）。服务器本机验证：
+`version.json` HTTP 200 / 332 B；APK HTTP 200、`content-type: application/vnd.android.package-archive`、
+`content-length: 20000793`；页面显示「最新 0.16.0」。
+
+**GitHub**：`master`（5404e0b）与 `v0.16.0` 已推送（走 `ssh.github.com:443`）。
+
+**真机**：release 包覆盖安装成功，0.16.0 / vc38。
+
+**备注**
+- **服务器 IP 已变更**：`lovelev.eu.cc` 现指向 `4.190.220.86`（旧文档里的 `20.78.130.74` 已失联）。
+  SSH 仍用 `bg` + `bg_key.pem`。
+- 本机到 `lovelev.eu.cc` 的 HTTPS 连接被本地网络重置（TLS 阶段），部署验证改在服务器本机完成。
+
+---
+
 ## 8. 待办
 
 ### 8.1 近期任务
