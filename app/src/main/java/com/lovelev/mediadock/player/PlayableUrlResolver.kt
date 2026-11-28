@@ -37,12 +37,15 @@ class PlayableUrlResolver(
         path: String,
         byId: Map<String, SourceConfig>,
         known: Set<String>,
-    ): String? = resolve(path, sourceFor(path, byId, known), known)
+        quality: com.lovelev.mediadock.data.prefs.StreamQuality =
+            com.lovelev.mediadock.data.prefs.StreamQuality.AUTO,
+    ): String? = resolve(path, sourceFor(path, byId, known), known, quality)
 
     private suspend fun resolve(
         path: String,
         source: SourceConfig?,
         known: Set<String>,
+        quality: com.lovelev.mediadock.data.prefs.StreamQuality,
     ): String? {
         // 系统媒体库的条目存的就是它自己的 content:// URI —— 跨重启稳定，直接当地址用
         if (LocalMedia.isContentUri(path)) return path
@@ -56,7 +59,9 @@ class PlayableUrlResolver(
             SourceType.WEBDAV -> WebDavUrl.rootCollection(source.url, source.rootPath)
                 ?.let { WebDavUrl.child(it, key).toString() }
             SourceType.SMB -> SmbUrl.build(source, key)
-            SourceType.QUARK -> source?.let { quarkPlayback.resolve(it, key) }
+            SourceType.QUARK -> source?.let {
+                quarkPlayback.resolve(it, key, quality.quarkResolution)
+            }
             SourceType.EMBY, SourceType.JELLYFIN -> {
                 val itemId = key.removePrefix("item:")
                 if (itemId.isBlank()) null

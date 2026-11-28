@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,8 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
+import androidx.media3.ui.AspectRatioFrameLayout
+import com.lovelev.mediadock.R
 import androidx.media3.ui.PlayerView
 import com.lovelev.mediadock.data.log.AppLog
 import com.lovelev.mediadock.ui.common.rememberHapticTick
@@ -257,6 +260,18 @@ private fun PlayerSurface(
             }
         }
     }
+    val resizeModes = listOf(
+        AspectRatioFrameLayout.RESIZE_MODE_FIT,
+        AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+        AspectRatioFrameLayout.RESIZE_MODE_FILL,
+    )
+    val resizeLabels = listOf(
+        androidx.compose.ui.res.stringResource(R.string.resize_fit),
+        androidx.compose.ui.res.stringResource(R.string.resize_zoom),
+        androidx.compose.ui.res.stringResource(R.string.resize_fill),
+    )
+    var resizeIndex by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+
     var title by remember {
         // 播放页标题同样用解析后的片名，和媒体库/迷你条一致；解析不到才退回文件名
         val startPath = ready.items.getOrNull(ready.startIndex)?.path
@@ -416,6 +431,7 @@ private fun PlayerSurface(
                 PlayerView(ctx).apply {
                     // 自绘控件：关掉原生控件，画面之外的东西全由下面的 Compose 层画
                     useController = false
+                    resizeMode = resizeModes[resizeIndex]
                     applySubtitleSize(subtitleSize, effectSubtitle)
                     playerView = this
                 }
@@ -423,6 +439,7 @@ private fun PlayerSurface(
             update = {
                 it.player = controller
                 it.applySubtitleSize(subtitleSize, effectSubtitle)
+                it.resizeMode = resizeModes[resizeIndex]
             },
             onRelease = { it.player = null },
         )
@@ -588,6 +605,10 @@ private fun PlayerSurface(
                     position = position,
                     duration = duration,
                     playing = playing,
+                    quality = vm.quality,
+                    onQuality = vm::chooseQuality,
+                    resizeLabel = resizeLabels[resizeIndex],
+                    onCycleResize = { resizeIndex = (resizeIndex + 1) % resizeModes.size },
                     onSeek = { target ->
                         AppLog.d("player", "seek -> $target")
                         controller.seekTo(target)

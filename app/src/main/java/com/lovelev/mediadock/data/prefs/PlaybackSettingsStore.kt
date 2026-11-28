@@ -20,6 +20,15 @@ enum class SubtitleSize(val scale: Float) {
 /** 列表密度：只影响行高与内边距，不影响字号。 */
 enum class ListDensity { COMFORTABLE, COMPACT }
 
+/** 播放画质档位。夸克 TV 接口按 resolution 参数返回对应码流。 */
+enum class StreamQuality(val quarkResolution: String?) {
+    AUTO(null),
+    UHD4K("4k"),
+    FHD1080("super"),
+    HD720("high"),
+    SD480("normal"),
+}
+
 /** 强调色主题。数据层只存选项，具体颜色由 ui/theme 决定。 */
 enum class AccentChoice { LIME, NEUTRAL }
 
@@ -68,12 +77,21 @@ class PlaybackSettingsStore(context: Context) {
         prefs.edit().putString(KEY_ACCENT, choice.name).apply()
     }
 
+    fun streamQuality(): StreamQuality =
+        StreamQuality.entries.firstOrNull { it.name == prefs.getString(KEY_QUALITY, null) }
+            ?: StreamQuality.AUTO
+
+    fun setStreamQuality(quality: StreamQuality) {
+        prefs.edit().putString(KEY_QUALITY, quality.name).apply()
+    }
+
     private companion object {
         const val KEY_REFRESH = "refresh_matching"
         const val KEY_CHANNELS = "audio_channel_cap"
         const val KEY_SUB_SIZE = "subtitle_size"
         const val KEY_DENSITY = "list_density"
         const val KEY_ACCENT = "accent_choice"
+        const val KEY_QUALITY = "stream_quality"
     }
 }
 

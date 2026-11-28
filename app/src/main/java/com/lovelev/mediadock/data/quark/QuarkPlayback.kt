@@ -13,13 +13,17 @@ class QuarkPlayback(
     private val clientFor: (SourceConfig) -> QuarkTvClient?,
 ) {
 
-    suspend fun resolve(source: SourceConfig, key: String): String? {
+    suspend fun resolve(
+        source: SourceConfig,
+        key: String,
+        resolution: String? = null,
+    ): String? {
         val client = clientFor(source) ?: return null
         val rootFid = nodes.get(source.id, "")
             ?: client.resolveFid("0", source.rootPath)
             ?: return null
         val fid = nodes.get(source.id, key) ?: client.resolveFid(rootFid, key) ?: return null
-        val url = client.playUrl(fid) ?: return null
+        val url = client.playUrl(fid, resolution) ?: return null
         headers.register(url, QuarkTvProtocol.mediaHeaders())
         return url
     }

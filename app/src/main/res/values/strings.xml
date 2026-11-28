@@ -62,6 +62,16 @@
     <string name="home_recommended">为你推荐</string>
     <string name="player_playing">正在播放</string>
     <string name="player_paused">已暂停</string>
+    <string name="player_quality">画质</string>
+    <string name="player_aspect">画面比例</string>
+    <string name="quality_auto">自动</string>
+    <string name="quality_4k">4K</string>
+    <string name="quality_1080">1080p</string>
+    <string name="quality_720">720p</string>
+    <string name="quality_480">480p</string>
+    <string name="resize_fit">适应</string>
+    <string name="resize_zoom">裁剪</string>
+    <string name="resize_fill">拉伸</string>
 
     <!-- 数据源 -->
     <string name="source_quark">夸克网盘</string>

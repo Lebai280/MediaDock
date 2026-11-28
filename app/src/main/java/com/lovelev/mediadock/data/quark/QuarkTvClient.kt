@@ -85,7 +85,7 @@ class QuarkTvClient(
     }
 
     /** 文件 fid → 可播放直链（TV 端会给 CDN 地址，播放器跟随跳转即可）。 */
-    suspend fun playUrl(fid: String): String? {
+    suspend fun playUrl(fid: String, resolution: String? = null): String? {
         val data = request(
             "GET",
             "/file",
@@ -93,7 +93,7 @@ class QuarkTvClient(
                 "method" to "download",
                 "group_by" to "source",
                 "fid" to fid,
-                "resolution" to "low,normal,high,super,2k,4k",
+                "resolution" to (resolution ?: "low,normal,high,super,2k,4k"),
                 "support" to "dolby_vision",
             ),
         )

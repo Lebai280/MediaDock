@@ -23,6 +23,8 @@ import com.lovelev.mediadock.data.source.SourceConfig
 import com.lovelev.mediadock.data.subtitle.SubtitleHit
 import com.lovelev.mediadock.data.webdav.WebDavClient
 import com.lovelev.mediadock.data.webdav.WebDavUrl
+import com.lovelev.mediadock.data.prefs.PlaybackSettingsStore
+import com.lovelev.mediadock.data.prefs.StreamQuality
 import com.lovelev.mediadock.di.AppContainer
 import com.lovelev.mediadock.data.log.AppLog
 import com.lovelev.mediadock.player.PlaybackService
@@ -71,15 +73,37 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
         selection.queue.ifEmpty { listOfNotNull(selection.path) }
     }
 
+    private val settings = PlaybackSettingsStore(container.appContext)
+
+    /** 当前画质档位；切换后会从当前位置重新取流。 */
+    var quality by mutableStateOf(settings.streamQuality())
+        private set
+
     /**
      * 队列的内容指纹，用来判断「控制器上挂的是不是同一批」——见 [PlayerScreen]。
-     * **必须和上面那个 queue 同源**，否则旋屏时会误判成「不是同一批」而重新 set，播放被拽回开头。
+     * 除队列外还带上画质与已解析地址的摘要：换画质后会重新取流，指纹必须跟着变，
+     * 否则界面不会重新 set。
      */
-    val queueSignature: String = queue.joinToString("\u0000")
+    val queueSignature: String
+        get() {
+            val urls = (state as? PlayerState.Ready)?.items
+                ?.joinToString("|") { "${it.path.hashCode()}:${it.url.hashCode()}" }
+                .orEmpty()
+            return queue.joinToString("\u0000") + "#" + quality.name + "#" + urls
+        }
 
     /** 本次进入播放页是否要按 [PlaybackSelection.path] 切换（同队列重选条目时为 true）。 */
     val needsSelectionApply: Boolean
         get() = container.playbackSelection.needsApply
+
+    /** 切换画质：保存设置，并从当前位置重新取流。 */
+    fun chooseQuality(value: StreamQuality) {
+        if (value == quality) return
+        settings.setStreamQuality(value)
+        quality = value
+        val position = controller?.currentPosition ?: 0L
+        start(resumePositionOverride = position)
+    }
 
     fun markSelectionApplied() {
         container.playbackSelection.markApplied()
@@ -138,7 +162,7 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
         super.onCleared()
     }
 
-    private fun start() {
+    private fun start(resumePositionOverride: Long? = null) {
         val selected = container.playbackSelection.path
         if (selected == null || queue.isEmpty()) {
             state = PlayerState.Unavailable("没有选中要播放的文件")
@@ -162,13 +186,15 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
                 if (allLocal) emptyMap() else findSubtitles(byId)
 
             val items = queue.mapNotNull { path ->
-                val url = container.playableUrlResolver.resolve(path, byId, known)
+                val url = container.playableUrlResolver.resolve(path, byId, known, quality)
                     ?: return@mapNotNull null
                 // 同作品/同集在其它源的版本，作为播放失败时的备选（按选源规则排序）
                 val alternatives = container.library.versionsOf(path)
                     .map { it.path }
                     .filter { it != path }
-                    .mapNotNull { alt -> container.playableUrlResolver.resolve(alt, byId, known) }
+                    .mapNotNull { alt ->
+                        container.playableUrlResolver.resolve(alt, byId, known, quality)
+                    }
                 if (alternatives.isNotEmpty()) {
                     synchronized(fallbackUrls) { fallbackUrls[path] = alternatives.toMutableList() }
                 }
@@ -185,7 +211,9 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
             state = PlayerState.Ready(
                 items = items,
                 startIndex = items.indexOfFirst { it.path == selected }.coerceAtLeast(0),
-                startPositionMs = container.progress.resumePositionMs(selected) ?: 0L,
+                startPositionMs = resumePositionOverride
+                    ?: container.progress.resumePositionMs(selected)
+                    ?: 0L,
             )
         }
     }

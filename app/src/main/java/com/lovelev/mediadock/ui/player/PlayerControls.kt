@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Monitor
@@ -46,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -79,6 +82,10 @@ internal fun PlayerControls(
     position: Long,
     duration: Long,
     playing: Boolean,
+    quality: com.lovelev.mediadock.data.prefs.StreamQuality,
+    onQuality: (com.lovelev.mediadock.data.prefs.StreamQuality) -> Unit,
+    resizeLabel: String,
+    onCycleResize: () -> Unit,
     onSeek: (Long) -> Unit,
     onInfo: () -> Unit,
     onDiagnostics: () -> Unit,
@@ -92,6 +99,7 @@ internal fun PlayerControls(
     var subtitleExpanded by remember { mutableStateOf(false) }
     var audioExpanded by remember { mutableStateOf(false) }
     var speedExpanded by remember { mutableStateOf(false) }
+    var qualityExpanded by remember { mutableStateOf(false) }
     var speed by remember(controller) { mutableStateOf(controller.playbackParameters.speed) }
 
     val textGroups = remember(tracks) {
@@ -223,6 +231,22 @@ internal fun PlayerControls(
                         onClick = { moreExpanded = false; onDiagnostics() },
                     )
                     DropdownMenuItem(
+                        text = { Text(stringResource(R.string.player_quality) + "：" + qualityLabel(quality)) },
+                        leadingIcon = {
+                            Icon(Icons.Filled.Tune, null, tint = MaterialTheme.colorScheme.primary)
+                        },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        onClick = { moreExpanded = false; qualityExpanded = true },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.player_aspect) + "：" + resizeLabel) },
+                        leadingIcon = {
+                            Icon(Icons.Filled.CropFree, null, tint = MaterialTheme.colorScheme.primary)
+                        },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        onClick = { moreExpanded = false; onCycleResize() },
+                    )
+                    DropdownMenuItem(
                         text = { Text("截图") },
                         leadingIcon = {
                             Icon(Icons.Filled.PhotoCamera, null, tint = MaterialTheme.colorScheme.primary)
@@ -230,6 +254,27 @@ internal fun PlayerControls(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         onClick = { moreExpanded = false; onScreenshot() },
                     )
+                }
+
+                // 画质子菜单
+                DropdownMenu(
+                    expanded = qualityExpanded,
+                    onDismissRequest = { qualityExpanded = false },
+                ) {
+                    com.lovelev.mediadock.data.prefs.StreamQuality.entries.forEach { option ->
+                        val active = option == quality
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (active) "● ${qualityLabel(option)}" else qualityLabel(option),
+                                )
+                            },
+                            onClick = {
+                                onQuality(option)
+                                qualityExpanded = false
+                            },
+                        )
+                    }
                 }
 
                 // 音轨面板：列出现有音轨，点一条切过去；没有解码器的轨道明确标注
@@ -458,3 +503,18 @@ private fun BarIconButton(
         content()
     }
 }
+
+@Composable
+private fun qualityLabel(quality: com.lovelev.mediadock.data.prefs.StreamQuality): String =
+    when (quality) {
+        com.lovelev.mediadock.data.prefs.StreamQuality.AUTO ->
+            androidx.compose.ui.res.stringResource(com.lovelev.mediadock.R.string.quality_auto)
+        com.lovelev.mediadock.data.prefs.StreamQuality.UHD4K ->
+            androidx.compose.ui.res.stringResource(com.lovelev.mediadock.R.string.quality_4k)
+        com.lovelev.mediadock.data.prefs.StreamQuality.FHD1080 ->
+            androidx.compose.ui.res.stringResource(com.lovelev.mediadock.R.string.quality_1080)
+        com.lovelev.mediadock.data.prefs.StreamQuality.HD720 ->
+            androidx.compose.ui.res.stringResource(com.lovelev.mediadock.R.string.quality_720)
+        com.lovelev.mediadock.data.prefs.StreamQuality.SD480 ->
+            androidx.compose.ui.res.stringResource(com.lovelev.mediadock.R.string.quality_480)
+    }
