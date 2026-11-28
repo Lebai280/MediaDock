@@ -9,6 +9,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.lovelev.mediadock.core.model.SourceType
+import com.lovelev.mediadock.data.quark.QuarkTvAuth
+import com.lovelev.mediadock.data.quark.QuarkTvClient
+import com.lovelev.mediadock.data.quark.QuarkTvProtocol
+import com.lovelev.mediadock.data.quark.QuarkTvTokens
 import com.lovelev.mediadock.data.source.SourceConfig
 import com.lovelev.mediadock.data.subtitle.OpenSubtitlesCredentials
 import com.lovelev.mediadock.data.webdav.ShareConfig
@@ -17,6 +21,8 @@ import com.lovelev.mediadock.data.webdav.WebDavEntry
 import com.lovelev.mediadock.data.webdav.WebDavException
 import com.lovelev.mediadock.data.webdav.WebDavUrl
 import com.lovelev.mediadock.di.AppContainer
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -28,6 +34,8 @@ sealed interface TestState {
 }
 
 class SourceViewModel(private val container: AppContainer) : ViewModel() {
+
+    private val app get() = container.appContext
 
     /** 编辑已有源时非空；新建时为空。 */
     var editingId by mutableStateOf<String?>(null)
@@ -127,8 +135,81 @@ class SourceViewModel(private val container: AppContainer) : ViewModel() {
         if (!applyShared(text)) sharedHint = "剪贴板里没识别到分享配置"
     }
 
+    // ---- 夸克扫码登录 ----
+    var quarkQr by mutableStateOf<android.graphics.Bitmap?>(null)
+        private set
+    var quarkLoginStatus by mutableStateOf<String?>(null)
+        private set
+    private var quarkLoginJob: Job? = null
+
+    /** 已保存的 token 能否解析；界面上据此显示「已登录」。 */
+    val quarkLoggedIn: Boolean
+        get() = QuarkTvTokens.decode(password) != null
+
+    fun startQuarkLogin() {
+        quarkLoginJob?.cancel()
+        quarkQr = null
+        quarkLoginStatus = app.getString(com.lovelev.mediadock.R.string.source_quark_qr_fetching)
+        state = TestState.Idle
+        quarkLoginJob = viewModelScope.launch {
+            val deviceId = QuarkTvProtocol.randomDeviceId()
+            try {
+                val qr = QuarkTvAuth.start(container.okHttpClient, deviceId)
+                quarkQr = decodeQr(qr.pngBase64)
+                quarkLoginStatus = app.getString(com.lovelev.mediadock.R.string.source_quark_qr_hint)
+                repeat(90) {
+                    delay(2_000)
+                    val code = QuarkTvAuth.poll(container.okHttpClient, deviceId, qr.queryToken)
+                        ?: return@repeat
+                    val tokens = QuarkTvAuth.exchange(container.okHttpClient, deviceId, code)
+                    finishQuarkLogin(tokens)
+                    return@launch
+                }
+                quarkLoginStatus = app.getString(com.lovelev.mediadock.R.string.source_quark_qr_expired)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                quarkLoginStatus = e.message ?: app.getString(com.lovelev.mediadock.R.string.source_quark_login_failed)
+            }
+        }
+    }
+
+    fun cancelQuarkLogin() {
+        quarkLoginJob?.cancel()
+        quarkLoginJob = null
+        quarkQr = null
+        quarkLoginStatus = null
+    }
+
+    private suspend fun finishQuarkLogin(tokens: QuarkTvTokens) {
+        password = tokens.encode()
+        val client = QuarkTvClient(container.okHttpClient, tokens) { rotated ->
+            password = rotated.encode()
+        }
+        val nickname = runCatching { client.nickname() }.getOrNull()
+        if (nickname != null && name.isBlank()) name = nickname
+        val rootFid = client.resolveFid("0", rootPath.ifBlank { "/" })
+        val items = rootFid?.let { runCatching { client.listDir(it) }.getOrNull() }.orEmpty()
+        quarkLoginStatus = app.getString(com.lovelev.mediadock.R.string.source_quark_logged_in)
+        state = TestState.Success(
+            items.size,
+            items.take(6).map { if (it.isDirectory) it.name + "/" else it.name },
+        )
+        persist(
+            sourceNameFallback = nickname
+                ?: app.getString(com.lovelev.mediadock.R.string.source_quark),
+            passwordOverride = tokens.encode(),
+        )
+    }
+
+    private fun decodeQr(base64: String): android.graphics.Bitmap? = runCatching {
+        val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }.getOrNull()
+
     fun selectType(value: SourceType) {
         if (value == type) return
+        if (type == SourceType.QUARK && value != SourceType.QUARK) cancelQuarkLogin()
         type = value
         state = TestState.Idle
         retryBlocked = false
@@ -278,9 +359,10 @@ class SourceViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private fun testQuark() {
-        if (password.isBlank()) {
+        val tokens = QuarkTvTokens.decode(password)
+        if (tokens == null) {
             state = TestState.Failure(
-                container.appContext.getString(com.lovelev.mediadock.R.string.source_quark_cookie_empty),
+                app.getString(com.lovelev.mediadock.R.string.source_quark_login_required),
                 retryBlocked = false,
             )
             return
@@ -288,15 +370,13 @@ class SourceViewModel(private val container: AppContainer) : ViewModel() {
         state = TestState.Running
         viewModelScope.launch {
             try {
-                // 校验通过才落盘：失败的测试不该留下一个坏源。
-                // 轮换出来的新 cookie 先留在表单里，成功后再一起保存。
-                val client = container.quarkClient(password) { rotated -> password = rotated }
-                val nickname = client.memberNickname()
+                val client = QuarkTvClient(container.okHttpClient, tokens) { rotated ->
+                    password = rotated.encode()
+                }
+                val nickname = client.nickname()
                 val rootFid = client.resolveFid("0", rootPath.ifBlank { "/" })
                     ?: throw WebDavException.Config(
-                        container.appContext.getString(
-                            com.lovelev.mediadock.R.string.source_quark_root_missing,
-                        ),
+                        app.getString(com.lovelev.mediadock.R.string.source_quark_root_missing),
                     )
                 val items = client.listDir(rootFid)
                 state = TestState.Success(
@@ -306,7 +386,8 @@ class SourceViewModel(private val container: AppContainer) : ViewModel() {
                 if (nickname != null && name.isBlank()) name = nickname
                 persist(
                     sourceNameFallback = nickname
-                        ?: container.appContext.getString(com.lovelev.mediadock.R.string.source_quark),
+                        ?: app.getString(com.lovelev.mediadock.R.string.source_quark),
+                    passwordOverride = tokens.encode(),
                 )
             } catch (e: WebDavException) {
                 val block = e is WebDavException.Unauthorized || e is WebDavException.Locked
@@ -318,7 +399,11 @@ class SourceViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    private suspend fun persist(sourceNameFallback: String, apiKeyOverride: String? = null) {
+    private suspend fun persist(
+        sourceNameFallback: String,
+        apiKeyOverride: String? = null,
+        passwordOverride: String? = null,
+    ) {
         val id = editingId ?: generateId(type)
         container.sources.save(
             SourceConfig(
@@ -327,7 +412,7 @@ class SourceViewModel(private val container: AppContainer) : ViewModel() {
                 name = name.trim().ifBlank { sourceNameFallback },
                 url = url.trim(),
                 username = username,
-                password = password,
+                password = passwordOverride ?: password,
                 rootPath = rootPath.trim(),
                 share = share.trim(),
                 apiKey = (apiKeyOverride ?: apiKey).trim().ifBlank { null },

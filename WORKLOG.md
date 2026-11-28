@@ -3040,6 +3040,31 @@ Astryx 的做法——主题令牌、共享组件、组件预览、给 agent 的
 **结论**
 - 列表/扫描可用；播放仍被夸克 CDN 风控挡住。需要真实播放请求（`drive.quark.cn` 的 play/project 或实际媒体请求）
   与会员状态才能继续对齐。
+
+### 2026-11-28 · 夸克改为 TV 端接口 + 扫码登录（可用）
+
+**背景**：用户提供 quarkDav 等项目；其实现表明网页端接口拿不到可播放地址（网页点播放会跳转夸克客户端），
+TV 端接口（`open-api-drive.quark.cn`）才是唯一能返回可播放直链的路径。
+
+**变更**
+- 删除基于网页 Cookie 的 `QuarkClient`，新增 `QuarkTvProtocol` / `QuarkTvClient` / `QuarkTvAuth`：
+  - 请求签名：`sha256(method&path&timestamp&signKey)`，配合 `x-pan-tm` / `x-pan-token` / `x-pan-client-id`；
+  - 扫码登录：`/oauth/authorize?qrcode=1` 返回 **base64 PNG**，轮询 `/oauth/code`，用 code 换
+    `access_token`/`refresh_token`（`api.extscreen.com/quarkdrive/token`）；
+  - token 过期（errno 10001）自动刷新并重试一次；
+  - 列表 `/file?method=list`、直链 `/file?method=download`（返回 CDN 地址，播放器跟随跳转）。
+- 添加入口：夸克网盘改为「获取登录二维码 → 夸克 App 扫码 → 自动登录」，token（含 device_id）加密存进
+  `password` 字段；不再要求粘贴 Cookie。
+- 扫描与播放沿用原有链路：`QuarkDirectoryLister` 换 TV 客户端，`QuarkPlayback` 取直链并登记 TV UA。
+
+**验证（真机）**
+- 扫码登录成功，源名自动取夸克昵称；「测试连接」返回根目录 9 个条目。
+- 全库扫描包含夸克目录，库中出现夸克侧影片；打开《Blue Planet II S01E02》（2160p）时长读取为 53:31，
+  点击播放可正常出画面（用户确认「可以播放」）。
+
+**备注**
+- TV 端接口为第三方逆向，夸克侧改动可能导致失效；失效时表现为登录失败或取不到直链。
+- 当时设备上的本地媒体扫描与远程扫描并行，扫描计数含本地条目。
 - 代码未提交。
 
 ---

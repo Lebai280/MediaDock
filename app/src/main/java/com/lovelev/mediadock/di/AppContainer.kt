@@ -102,18 +102,15 @@ class AppContainer(context: Context) {
     val quarkStreamHeaders = com.lovelev.mediadock.data.quark.QuarkStreamHeaders()
 
     /** 构造一个夸克客户端；服务端轮换 cookie 时写回加密存储。 */
-    fun quarkClient(
-        source: com.lovelev.mediadock.data.source.SourceConfig,
-        onRotated: (suspend (String) -> Unit)? = null,
-    ) = com.lovelev.mediadock.data.quark.QuarkClient(okHttpClient, source.password) { rotated ->
-        onRotated?.invoke(rotated) ?: sources.save(source.copy(password = rotated))
+    /** 夸克 TV 端客户端；未登录（token 无法解析）时返回 null。 */
+    fun quarkTvClient(source: com.lovelev.mediadock.data.source.SourceConfig):
+        com.lovelev.mediadock.data.quark.QuarkTvClient? {
+        val tokens = com.lovelev.mediadock.data.quark.QuarkTvTokens.decode(source.password)
+            ?: return null
+        return com.lovelev.mediadock.data.quark.QuarkTvClient(okHttpClient, tokens) { rotated ->
+            sources.save(source.copy(password = rotated.encode()))
+        }
     }
-
-    /** 测试阶段还没有源条目时直接拿 cookie 建客户端。 */
-    fun quarkClient(
-        cookie: String,
-        onRotated: suspend (String) -> Unit,
-    ) = com.lovelev.mediadock.data.quark.QuarkClient(okHttpClient, cookie, onRotated)
 
     /** 库路径 → 播放地址；播放页与 StreamInfo 探针共用。 */
     val playableUrlResolver: PlayableUrlResolver by lazy {
@@ -122,7 +119,7 @@ class AppContainer(context: Context) {
             com.lovelev.mediadock.data.quark.QuarkPlayback(
                 quarkNodes,
                 quarkStreamHeaders,
-            ) { quarkClient(it) },
+            ) { quarkTvClient(it) },
         )
     }
 

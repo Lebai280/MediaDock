@@ -48,10 +48,10 @@ class ScanWorker(
             return runCatalogSync(container, source)
         }
         if (source.type == com.lovelev.mediadock.core.model.SourceType.QUARK &&
-            source.password.isBlank()
+            com.lovelev.mediadock.data.quark.QuarkTvTokens.decode(source.password) == null
         ) {
             return Result.failure(
-                workDataOf(KEY_BLOCKED to true, KEY_MESSAGE to "夸克 Cookie 为空，请重新粘贴"),
+                workDataOf(KEY_BLOCKED to true, KEY_MESSAGE to "夸克登录已失效，请重新扫码"),
             )
         }
 
@@ -60,13 +60,16 @@ class ScanWorker(
                 WebDavDirectoryLister(container.webDavClient) { source }
             com.lovelev.mediadock.core.model.SourceType.SMB ->
                 com.lovelev.mediadock.data.smb.SmbDirectoryLister { source }
-            com.lovelev.mediadock.core.model.SourceType.QUARK ->
+            com.lovelev.mediadock.core.model.SourceType.QUARK -> {
+                val client = container.quarkTvClient(source)
+                    ?: throw WebDavException.Config("夸克登录已失效，请重新扫码")
                 com.lovelev.mediadock.data.quark.QuarkDirectoryLister(
                     sourceId = sourceId,
-                    client = container.quarkClient(source),
+                    client = client,
                     nodes = container.quarkNodes,
                     rootPath = source.rootPath.ifBlank { "/" },
                 )
+            }
             else -> return Result.failure(
                 workDataOf(KEY_BLOCKED to false, KEY_MESSAGE to "该数据源类型暂不支持扫描"),
             )

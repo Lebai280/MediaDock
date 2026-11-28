@@ -1,5 +1,6 @@
 package com.lovelev.mediadock.ui.source
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -174,40 +178,21 @@ fun AddSourceScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        OutlinedTextField(
-            value = vm.password,
-            onValueChange = vm::editPassword,
-            label = {
-                Text(
-                    if (vm.type == SourceType.QUARK) {
-                        stringResource(R.string.source_quark_cookie_label)
-                    } else {
-                        "密码"
-                    },
-                )
-            },
-            placeholder = if (vm.type == SourceType.QUARK) {
-                { Text(stringResource(R.string.source_quark_cookie_hint)) }
-            } else {
-                null
-            },
-            singleLine = vm.type != SourceType.QUARK,
-            minLines = if (vm.type == SourceType.QUARK) 3 else 1,
-            maxLines = if (vm.type == SourceType.QUARK) 5 else 1,
-            visualTransformation = if (vm.type == SourceType.QUARK || passwordVisible) {
-                VisualTransformation.None
-            } else {
-                PasswordVisualTransformation()
-            },
-            keyboardOptions = if (vm.type == SourceType.QUARK) {
-                KeyboardOptions.Default
-            } else {
-                KeyboardOptions(keyboardType = KeyboardType.Password)
-            },
-            trailingIcon = if (vm.type == SourceType.QUARK) {
-                null
-            } else {
-                {
+        if (vm.type == SourceType.QUARK) {
+            QuarkLoginCard(vm)
+        } else {
+            OutlinedTextField(
+                value = vm.password,
+                onValueChange = vm::editPassword,
+                label = { Text("密码") },
+                singleLine = true,
+                visualTransformation = if (passwordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
                             imageVector = if (passwordVisible) {
@@ -218,10 +203,10 @@ fun AddSourceScreen(
                             contentDescription = if (passwordVisible) "隐藏密码" else "显示密码",
                         )
                     }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         if (vm.type == SourceType.WEBDAV || vm.type == SourceType.QUARK) {
             OutlinedTextField(
@@ -309,6 +294,51 @@ private fun clipboardText(context: Context): String? {
     val clip = manager.primaryClip ?: return null
     if (clip.itemCount <= 0) return null
     return runCatching { clip.getItemAt(0).coerceToText(context).toString() }.getOrNull()
+}
+
+/** 夸克扫码登录：显示二维码并轮询授权结果。 */
+@Composable
+private fun QuarkLoginCard(vm: SourceViewModel) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            vm.quarkQr?.let { bitmap ->
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.size(200.dp),
+                )
+            }
+            val status = vm.quarkLoginStatus
+                ?: if (vm.quarkLoggedIn) {
+                    stringResource(R.string.source_quark_logged_in)
+                } else {
+                    null
+                }
+            status?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Button(onClick = vm::startQuarkLogin) {
+                Text(
+                    if (vm.quarkQr == null) {
+                        stringResource(R.string.source_quark_get_qr)
+                    } else {
+                        stringResource(R.string.source_quark_relogin)
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable

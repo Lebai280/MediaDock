@@ -7,14 +7,14 @@ import com.lovelev.mediadock.data.webdav.WebDavException
 import java.io.Closeable
 
 /**
- * 夸克目录列举：把 [QuarkClient.listDir] 适配成扫描引擎的 [DirectoryLister]。
+ * 夸克目录列举：把 [QuarkTvClient.listDir] 适配成扫描引擎的 [DirectoryLister]。
  *
  * 相对键与 SMB/WebDAV 一致：根为 `""`，子项为 `父/名字`。
  * fid 在列举时顺手记进 [QuarkNodeStore]，供播放阶段直接解析。
  */
 class QuarkDirectoryLister(
     private val sourceId: String,
-    private val client: QuarkClient,
+    private val client: QuarkTvClient,
     private val nodes: QuarkNodeStore,
     private val rootPath: String,
 ) : DirectoryLister, Closeable {
