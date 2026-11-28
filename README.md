@@ -1,92 +1,52 @@
-# MediaDock
+# Mooring
 
-Android 媒体播放与媒体库应用。通过 WebDAV（OpenList / AList）浏览并播放视频，提供基于 TMDB 元数据的海报墙、收藏、片单、播放历史与字幕能力。
+一个自建的 Android 影音客户端：把你自己的 WebDAV / SMB / Emby 媒体库变成海报墙，直接串流播放。最初是为了替掉 VidHub，后来慢慢做成了自己的客户端，平时在自己的手机和平板上用。
 
-## 文档
+应用显示名是 **Mooring**，包名和仓库名仍沿用 MediaDock。
 
-| 文档 | 内容 |
-|---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | 长期架构、数据模型、迁移策略与分阶段路线图 |
-| [WORKLOG.md](WORKLOG.md) | 实现进展、已验证结论、问题记录与待办 |
-| [NEXT_SESSION.md](NEXT_SESSION.md) | 当前迭代交接与下一步 |
+## 能做什么
 
-开发前应先阅读 `WORKLOG.md` 中的强制约束、代码地图与问题记录。
+**媒体库**：扫描远程目录，用 TMDB 刮削海报、简介与演职人员，按类型分行展示；同一部片的多个文件会合并成一个条目。搜索走本地 FTS，支持按类型、地区、年份筛选。
+
+**播放**：基于 Media3/ExoPlayer，支持后台播放、画中画、倍速、音轨与字幕切换、外挂与在线字幕；对 HDR、刷新率、音频声道做设备能力探测，遇到不支持的编码会回退到 FFmpeg 软解。
+
+**个人数据**：收藏、片单、播放进度与历史都按内容身份保存，文件改名或移动后不会错位。
+
+**界面**：浅色与深色、两套强调色、列表密度可选；海报长按可直接收藏或加入片单，删除操作可撤销。
+
+## 数据源与限制
+
+- **正式支持**：WebDAV（OpenList / AList）、SMB、Emby、Jellyfin、本地媒体。
+- **实验性**：夸克网盘。登录、浏览与扫描可用，播放受夸克 CDN 风控限制，目前还不能播。
+- 单用户、纯本地应用，没有账号体系，也没有云端同步。
 
 ## 构建
 
-SDK、JDK 与 Gradle 路径通过 `gradle.properties`（`org.gradle.java.home`）和 `local.properties`（`sdk.dir`）配置。`local.properties` 属于本机配置，不得提交。
+需要 JDK 21 与 Android SDK 37。SDK 路径写在 `local.properties` 的 `sdk.dir` 里（该文件不入库）。
 
 ```bash
-cd /e/code/MediaDock
-export JAVA_HOME="E:\code\tools\jdk21"
-export GRADLE_USER_HOME="E:\code\.gradle"
 ./gradlew :app:assembleDebug
 ```
 
-构建产物：`app/build/outputs/apk/debug/app-debug.apk`。
+产物在 `app/build/outputs/apk/debug/`。debug 包的包名是 `com.lovelev.mediadock.debug`，可以和正式包共存。
 
-## 安装
+正式包需要自备签名材料；签名材料在仓库之外，丢了就无法继续发布同一个应用的更新。
 
-```bash
-E:/code/tools/android-sdk/platform-tools/adb.exe install -r \
-  app/build/outputs/apk/debug/app-debug.apk
-```
+跑 instrumentation 测试只能用 debug 包：用同包名、正式签名跑 `connectedAndroidTest`，Gradle 会在结束时卸载正式包并清空数据。
 
-也可将 APK 复制到设备后安装。
+## 技术栈
 
-> debug 构建的包名为 `com.lovelev.mediadock.debug`，release 仍为 `com.lovelev.mediadock`；
-> instrumentation 测试不会覆盖真机上的 release 安装。**不得**用同包名/正式签名跑
-> `connectedAndroidTest`：测试结束 Gradle 会卸载该包并清空真实数据。
+Kotlin · Jetpack Compose (Material 3) · Media3 · Room · Paging 3 · OkHttp · Coil
 
-## 许可证
+模块划分：`:app` 与 `:core:{model, database, network, data}`。依赖版本统一维护在 `gradle/libs.versions.toml`。
 
-本项目采用 GNU General Public License v3.0，全文见 [LICENSE](LICENSE)。
-允许在 GPL-3.0 兼容的前提下引入 GPL 组件（例如 Phase 3 的 FFmpeg 软解）。
+## 文档
 
-## 本机开发环境
+- 开发记录（决策、踩过的坑、验证结论）：[WORKLOG.md](WORKLOG.md)
+- 长期架构与路线图：[ARCHITECTURE.md](ARCHITECTURE.md)
 
-| 组件 | 路径 |
-|---|---|
-| Android SDK | `E:\code\tools\android-sdk` |
-| JDK 21 | `E:\code\tools\jdk21` |
-| Gradle 9.8.1 | `E:\code\tools\gradle-9.8.1` |
-| Gradle 缓存 | `E:\code\.gradle` |
+界面相关代码集中在 `ui/theme`（设计令牌）与 `ui/common`（公共组件）。debug 包里有「我的 → 组件画廊」，可以逐个看组件在深/浅色下的样子。
 
-Gradle 分发包通过腾讯镜像（`mirrors.cloud.tencent.com/gradle`）获取；官方源在目标网络环境下不可用。
+## 许可
 
-## 版本
-
-AGP 9.4.1 · Gradle 9.8.1 · Kotlin 2.4.21 · KSP 2.3.12 · Compose BOM 2026.09.00 ·
-Media3 1.11.1 · Room 2.8.5 · OkHttp 5.5.0 · Coil3 3.6.3
-compileSdk 37.2 / targetSdk 36 / minSdk 26
-
-版本统一维护在 `gradle/libs.versions.toml`。
-
-> AGP 9 已内置 Kotlin 支持，不得重复应用 `org.jetbrains.kotlin.android` 插件。
-> 相关约束见 [WORKLOG.md](WORKLOG.md) 的问题记录。
-
-## 进度
-
-8 个功能阶段（构建链、数据源、浏览、播放、媒体库、TMDB 刮削、播放体验、字幕与设置）已完成，并通过真机逐屏验证；界面按 VidHub 版式与产品配色完成改造。
-
-当前版本 `0.14.0`（versionCode 34）：Phase 0a/0b 数据层、Phase 1 扫描/刮削/分页/FTS、
-Phase 2 多数据源与跨源合并、Phase 3A 设备能力与真实规格徽标、Phase 3B HDR/刷新率/音频诊断
-与播放设置。应用显示名为 **Mooring**，包名仍为 `com.lovelev.mediadock`，更新链不变。
-应用内「设置 → 关于 → 检查更新」可用。
-
-> 构建 release 变体需要签名材料：密码配置在 `local.properties`（已 gitignore），密钥库位于仓库之外。缺少签名材料时仅可构建 debug 变体。签名材料丢失后无法继续发布同一应用的更新。
-
-## 仓库
-
-`https://github.com/Lebai280/MediaDock`（公开，分支 `master`）。
-
-> 仓库托管于 GitHub；禁止将运维信息（WebDAV 地址、服务器地址、SSH 信息、账号）写入任何文件。
-> `.gitignore` 已排除 `local.properties`、`*.keystore` 与 `*.apk`。
-
-## 文档与文案规范
-
-1. 文档使用正式书面语，不使用口语、网络用语、表情符号与感叹句式。
-2. 技术结论应注明验证方式与日期；未验证内容标记为待验证。
-3. 界面文案仅保留操作与状态所需信息：不复述用户已经可见的状态，不使用解释性长句；空状态使用最短标签。
-4. 安全、迁移与数据完整性相关约束统一使用“必须”“不得”表述。
-5. 代码变更应同步更新 `WORKLOG.md`；架构或决策变更应同步更新 `ARCHITECTURE.md`。
+GPL-3.0，全文见 [LICENSE](LICENSE)。修改与再分发请遵守协议。
