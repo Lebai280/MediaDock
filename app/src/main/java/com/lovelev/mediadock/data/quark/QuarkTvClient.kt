@@ -102,6 +102,68 @@ class QuarkTvClient(
             ?.takeIf { it.startsWith("http") }
     }
 
+    /** 一条转码分档。 */
+    data class Variant(
+        val resolution: String,
+        val url: String,
+        val width: Int,
+        val height: Int,
+        val bitrate: Long,
+    )
+
+    /**
+     * 网页端的转码接口：`/file/v2/play/project`。
+     *
+     * TV 的 download 只返回原画，要真正分档只能走这里。这里用 TV 的 access_token 当 Bearer 试一次；
+     * 接口不接受时返回空列表，由调用方回退原画。没有任何重试。
+     */
+    suspend fun transcodeVariants(fid: String): List<Variant> = withContext(Dispatchers.IO) {
+        val body = JSONObject()
+            .put("fid", fid)
+            .put("resolutions", "low,normal,high,super,2k,4k")
+            .put("supports", "fmp4_av,m3u8,dolby_vision")
+        val request = Request.Builder()
+            .url("$WEB_BASE/file/v2/play/project?pr=ucpro&fr=pc")
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .header("Authorization", "Bearer ${current.accessToken}")
+            .header("Accept", "application/json, text/plain, */*")
+            .header("Referer", "https://pan.quark.cn/")
+            .header("User-Agent", QuarkTvProtocol.USER_AGENT)
+            .build()
+        val variants = runCatching {
+            http.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use emptyList()
+                val root = JSONObject(response.body?.string().orEmpty())
+                if (root.optInt("status", -1) != 0) return@use emptyList()
+                val list = root.optJSONObject("data")
+                    ?.optJSONArray("video_list")
+                    ?: return@use emptyList()
+                buildList {
+                    for (i in 0 until list.length()) {
+                        val item = list.optJSONObject(i) ?: continue
+                        val info = item.optJSONObject("video_info") ?: continue
+                        val url = info.optString("url")
+                        if (!url.startsWith("http")) continue
+                        add(
+                            Variant(
+                                resolution = item.optString("resolution"),
+                                url = url,
+                                width = info.optInt("width"),
+                                height = info.optInt("height"),
+                                bitrate = info.optLong("bitrate"),
+                            ),
+                        )
+                    }
+                }
+            }
+        }.getOrElse { e ->
+            AppLog.d("quark", "transcode variants unavailable: ${e.javaClass.simpleName}")
+            emptyList()
+        }
+        AppLog.d("quark", "transcode variants=${variants.size}")
+        variants
+    }
+
     /** 从 [rootFid] 起按路径（`a/b/c`）走，返回目标 fid。 */
     suspend fun resolveFid(rootFid: String, path: String): String? {
         var current = rootFid
@@ -339,3 +401,6 @@ object QuarkTvAuth {
 /** 供预览/调试使用的最小说明。 */
 @Keep
 internal val QUARK_TV_NOTE = "TV API: open-api-drive.quark.cn"
+
+/** 网页端（PC）接口基址：转码接口在它下面，TV 接口没有分档。 */
+private const val WEB_BASE = "https://drive-pc.quark.cn/1/clouddrive"

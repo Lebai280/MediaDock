@@ -265,12 +265,6 @@ private fun PlayerSurface(
         AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
         AspectRatioFrameLayout.RESIZE_MODE_FILL,
     )
-    val resizeLabels = listOf(
-        androidx.compose.ui.res.stringResource(R.string.resize_fit),
-        androidx.compose.ui.res.stringResource(R.string.resize_zoom),
-        androidx.compose.ui.res.stringResource(R.string.resize_fill),
-    )
-    var resizeIndex by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
 
     var title by remember {
         // 播放页标题同样用解析后的片名，和媒体库/迷你条一致；解析不到才退回文件名
@@ -431,7 +425,7 @@ private fun PlayerSurface(
                 PlayerView(ctx).apply {
                     // 自绘控件：关掉原生控件，画面之外的东西全由下面的 Compose 层画
                     useController = false
-                    resizeMode = resizeModes[resizeIndex]
+                    resizeMode = resizeModes[vm.aspectMode]
                     applySubtitleSize(subtitleSize, effectSubtitle)
                     playerView = this
                 }
@@ -439,7 +433,7 @@ private fun PlayerSurface(
             update = {
                 it.player = controller
                 it.applySubtitleSize(subtitleSize, effectSubtitle)
-                it.resizeMode = resizeModes[resizeIndex]
+                it.resizeMode = resizeModes[vm.aspectMode]
             },
             onRelease = { it.player = null },
         )
@@ -607,8 +601,10 @@ private fun PlayerSurface(
                     playing = playing,
                     quality = vm.quality,
                     onQuality = vm::chooseQuality,
-                    resizeLabel = resizeLabels[resizeIndex],
-                    onCycleResize = { resizeIndex = (resizeIndex + 1) % resizeModes.size },
+                    qualitySupported = vm.qualitySupported,
+                    qualityFallback = vm.qualityFallback,
+                    resizeIndex = vm.aspectMode,
+                    onResizeSelect = vm::chooseAspectMode,
                     onSeek = { target ->
                         AppLog.d("player", "seek -> $target")
                         controller.seekTo(target)
@@ -660,6 +656,8 @@ private fun PlayerSurface(
                 path = path,
                 position = position,
                 duration = duration,
+                bufferedMs = controller?.bufferedPosition ?: 0L,
+                bandwidth = playbackDiagnostics.bandwidthEstimate,
                 tracks = tracks,
                 onDismiss = { vm.updateInfoOpen(false) },
             )

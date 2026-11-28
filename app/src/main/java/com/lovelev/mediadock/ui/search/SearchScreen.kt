@@ -72,6 +72,7 @@ import com.lovelev.mediadock.ui.common.PosterTile
 import com.lovelev.mediadock.ui.common.StateKind
 import com.lovelev.mediadock.ui.common.StateView
 import com.lovelev.mediadock.ui.common.rememberHapticTick
+import com.lovelev.mediadock.ui.theme.LocalAppDensity
 import com.lovelev.mediadock.ui.theme.Space
 
 /**
@@ -97,6 +98,7 @@ fun SearchScreen(
     var focused by remember { mutableStateOf(false) }
     var sheetOpen by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    val density = LocalAppDensity.current
 
     Column(
         modifier = modifier
@@ -107,11 +109,14 @@ fun SearchScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = Space.lg, top = Space.sm, bottom = Space.sm),
+                .padding(start = Space.xs, end = density.rowHorizontal, top = Space.sm, bottom = Space.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                )
             }
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -174,7 +179,7 @@ fun SearchScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Space.lg),
+                .padding(horizontal = density.rowHorizontal),
             verticalArrangement = Arrangement.spacedBy(Space.sm),
         ) {
             if (state.query.isBlank() && vm.recents.isNotEmpty() && !hasFilters) {
@@ -252,7 +257,11 @@ fun SearchScreen(
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = Space.lg, end = Space.lg, bottom = 24.dp),
+            contentPadding = PaddingValues(
+                start = density.rowHorizontal,
+                end = density.rowHorizontal,
+                bottom = Space.xxl,
+            ),
             horizontalArrangement = Arrangement.spacedBy(Space.md),
             verticalArrangement = Arrangement.spacedBy(Space.xl),
         ) {

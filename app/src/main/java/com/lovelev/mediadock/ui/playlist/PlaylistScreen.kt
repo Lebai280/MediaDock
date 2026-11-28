@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -23,7 +25,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -41,6 +45,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -49,10 +54,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import com.lovelev.mediadock.ui.common.EmptyState
 import com.lovelev.mediadock.R
+import com.lovelev.mediadock.ui.common.IconAction
+import com.lovelev.mediadock.ui.common.InlineNotice
 import com.lovelev.mediadock.ui.common.LocalSnackbarHost
+import com.lovelev.mediadock.ui.common.NoticeTone
+import com.lovelev.mediadock.ui.common.PageTopBar
+import com.lovelev.mediadock.ui.common.SettingsDivider
+import com.lovelev.mediadock.ui.common.SettingsRow
 import com.lovelev.mediadock.ui.common.pressScale
 import com.lovelev.mediadock.ui.common.rememberHapticTick
 import com.lovelev.mediadock.ui.common.showUndo
+import com.lovelev.mediadock.ui.theme.LocalAppDensity
+import com.lovelev.mediadock.ui.theme.Space
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,74 +90,73 @@ fun PlaylistsScreen(
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbarHost.current
     val undoLabel = stringResource(R.string.action_undo)
+    val context = LocalContext.current
+    val density = LocalAppDensity.current
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        PageTopBar(
+            title = stringResource(R.string.playlists_title),
+            backLabel = stringResource(R.string.action_back),
+            onBack = onBack,
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
-            Text(
-                text = "片单",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f),
+            IconAction(
+                icon = Icons.Filled.Add,
+                label = stringResource(R.string.playlist_new),
+                onClick = vm::startCreate,
             )
-            IconButton(onClick = vm::startCreate) {
-                Icon(Icons.Filled.Add, contentDescription = "新建片单")
-            }
         }
         if (playlists.isEmpty()) {
-            EmptyState(Icons.Filled.BookmarkBorder, "暂无片单")
+            EmptyState(Icons.Filled.BookmarkBorder, stringResource(R.string.playlists_empty))
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(
+                    horizontal = density.rowHorizontal,
+                    vertical = Space.sm,
+                ),
             ) {
-                items(playlists, key = { it.id }) { playlist ->
-                    val interaction = remember { MutableInteractionSource() }
-                    val tick = rememberHapticTick()
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        tonalElevation = 1.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .pressScale(interaction)
-                            .clickable(
-                                interactionSource = interaction,
-                                indication = ripple(),
-                                onClick = {
-                                    tick()
-                                    onOpen(playlist.id)
-                                },
-                            ),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = playlist.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(
-                                onClick = {
-                                    // Meta 式：不做二次确认，直接删 + 给撤销
-                                    scope.launch {
-                                        val deleted = vm.deleteWithUndo(playlist.id) ?: return@launch
-                                        val undo = snackbar?.showUndo("已删除「${deleted.name}」", undoLabel) ?: false
-                                        if (undo) vm.restore(deleted)
-                                    }
-                                },
-                            ) {
-                                Icon(Icons.Filled.Delete, contentDescription = "删除片单")
+                itemsIndexed(playlists, key = { _, playlist -> playlist.id }) { index, playlist ->
+                    var menuOpen by remember { mutableStateOf(false) }
+                    SettingsRow(
+                        title = playlist.name,
+                        onClick = { onOpen(playlist.id) },
+                        showChevron = false,
+                        trailing = {
+                            Box {
+                                IconAction(
+                                    icon = Icons.Filled.MoreVert,
+                                    label = stringResource(R.string.action_more),
+                                    onClick = { menuOpen = true },
+                                )
+                                DropdownMenu(
+                                    expanded = menuOpen,
+                                    onDismissRequest = { menuOpen = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(R.string.playlist_delete),
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        },
+                                        onClick = {
+                                            menuOpen = false
+                                            // Meta 式：不做二次确认，直接删 + 给撤销
+                                            scope.launch {
+                                                val deleted = vm.deleteWithUndo(playlist.id) ?: return@launch
+                                                val undo = snackbar?.showUndo(
+                                                    context.getString(R.string.playlist_deleted, deleted.name),
+                                                    undoLabel,
+                                                ) ?: false
+                                                if (undo) vm.restore(deleted)
+                                            }
+                                        },
+                                    )
+                                }
                             }
-                        }
-                    }
+                        },
+                    )
+                    if (index < playlists.lastIndex) SettingsDivider()
                 }
             }
         }
@@ -153,12 +165,12 @@ fun PlaylistsScreen(
     if (state.creating) {
         AlertDialog(
             onDismissRequest = vm::cancelCreate,
-            title = { Text("新建片单") },
+            title = { Text(stringResource(R.string.playlist_new)) },
             text = {
                 OutlinedTextField(
                     value = state.draftName,
                     onValueChange = vm::updateDraft,
-                    label = { Text("名称") },
+                    label = { Text(stringResource(R.string.playlist_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -168,9 +180,13 @@ fun PlaylistsScreen(
                     onClick = {
                         scope.launch { vm.create()?.let(onOpen) }
                     },
-                ) { Text("创建") }
+                ) { Text(stringResource(R.string.action_create)) }
             },
-            dismissButton = { TextButton(onClick = vm::cancelCreate) { Text("取消") } },
+            dismissButton = {
+                TextButton(onClick = vm::cancelCreate) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
         )
     }
 }
@@ -195,92 +211,95 @@ fun PlaylistDetailScreen(
         }
     }
 
+    val density = LocalAppDensity.current
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        PageTopBar(
+            title = state.title,
+            backLabel = stringResource(R.string.action_back),
+            onBack = onBack,
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+            TextButton(
+                onClick = { state.sortedRows.firstOrNull()?.let { play(it.path) } },
+                enabled = state.rows.isNotEmpty(),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(Space.xs))
+                Text(stringResource(R.string.action_play))
             }
-            Text(
-                text = state.title,
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
             Box {
-                IconButton(onClick = vm::openSortMenu) {
-                    Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = "排序")
-                }
-                DropdownMenu(expanded = vm.sortOpen, onDismissRequest = vm::closeSortMenu) {
+                var menuOpen by remember { mutableStateOf(false) }
+                IconAction(
+                    icon = Icons.Filled.MoreVert,
+                    label = stringResource(R.string.action_more),
+                    onClick = { menuOpen = true },
+                )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     PlaylistSort.entries.forEach { option ->
+                        val selected = option == state.sort
                         DropdownMenuItem(
-                            text = { Text(if (option == state.sort) "● ${option.label}" else option.label) },
-                            onClick = { vm.setSort(option) },
+                            text = { Text(option.label) },
+                            leadingIcon = if (selected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.tertiary,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                menuOpen = false
+                                vm.setSort(option)
+                            },
                         )
                     }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.playlist_share)) },
+                        enabled = state.rows.isNotEmpty(),
+                        onClick = {
+                            menuOpen = false
+                            val text = vm.shareText()
+                            val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            manager.setPrimaryClip(ClipData.newPlainText("Mooring 片单", text))
+                            vm.showHint(context.getString(R.string.playlist_share_done))
+                        },
+                    )
                 }
-            }
-            IconButton(
-                onClick = {
-                    state.sortedRows.firstOrNull()?.let { play(it.path) }
-                },
-                enabled = state.rows.isNotEmpty(),
-            ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = "播放")
-            }
-            IconButton(
-                onClick = {
-                    val text = vm.shareText()
-                    val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    manager.setPrimaryClip(ClipData.newPlainText("Mooring 片单", text))
-                    vm.showHint("片单已复制")
-                },
-                enabled = state.rows.isNotEmpty(),
-            ) {
-                Icon(Icons.Filled.Share, contentDescription = "分享片单")
             }
         }
         vm.hint?.let {
-            Text(
+            InlineNotice(
                 text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                tone = NoticeTone.INFO,
+                modifier = Modifier.padding(horizontal = density.rowHorizontal, vertical = Space.xs),
             )
         }
         if (state.rows.isEmpty()) {
-            EmptyState(Icons.Filled.BookmarkBorder, "片单为空")
+            EmptyState(Icons.Filled.BookmarkBorder, stringResource(R.string.playlist_empty))
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(
+                    horizontal = density.rowHorizontal,
+                    vertical = Space.sm,
+                ),
             ) {
-                items(state.sortedRows, key = { it.path }) { row ->
+                itemsIndexed(state.sortedRows, key = { _, row -> row.path }) { index, row ->
                     val item = state.byPath[row.path]
-                    val interaction = remember { MutableInteractionSource() }
-                    val tick = rememberHapticTick()
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        tonalElevation = 1.dp,
+                    var menuOpen by remember { mutableStateOf(false) }
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .pressScale(interaction)
-                            .clickable(
-                                interactionSource = interaction,
-                                indication = ripple(),
-                                onClick = {
-                                    tick()
-                                    play(row.path)
-                                },
-                            ),
-                    ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            .clickable { play(row.path) }
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(vertical = density.rowVertical),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val poster = item?.posterPath
@@ -292,9 +311,9 @@ fun PlaylistDetailScreen(
                                 modifier = Modifier
                                     .width(40.dp)
                                     .height(60.dp)
-                                    .clip(RoundedCornerShape(6.dp)),
+                                    .clip(MaterialTheme.shapes.extraSmall),
                             )
-                            Spacer(Modifier.width(12.dp))
+                            Spacer(Modifier.width(Space.md))
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -315,17 +334,39 @@ fun PlaylistDetailScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = {
-                            scope.launch {
-                                vm.remove(row.path)
-                                val undo = snackbar?.showUndo("已移出片单", undoLabel) ?: false
-                                if (undo) vm.add(row.path)
+                        Box {
+                            IconAction(
+                                icon = Icons.Filled.MoreVert,
+                                label = stringResource(R.string.action_more),
+                                onClick = { menuOpen = true },
+                            )
+                            DropdownMenu(
+                                expanded = menuOpen,
+                                onDismissRequest = { menuOpen = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.playlist_remove),
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                    onClick = {
+                                        menuOpen = false
+                                        scope.launch {
+                                            vm.remove(row.path)
+                                            val undo = snackbar?.showUndo(
+                                                context.getString(R.string.playlist_removed),
+                                                undoLabel,
+                                            ) ?: false
+                                            if (undo) vm.add(row.path)
+                                        }
+                                    },
+                                )
                             }
-                        }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "移出片单")
                         }
                     }
-                    }
+                    if (index < state.sortedRows.lastIndex) SettingsDivider()
                 }
             }
         }

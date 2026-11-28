@@ -76,6 +76,10 @@ class LibraryQueryRepository(private val db: MediaDatabase) {
         db.worksCardDao().cards(WorksCardSql.limited(WorksSort.RECENT, limit))
             .map { it.toWorkCard() }
 
+    /** 按任意筛选条件取有界集合（首页分类行用全库数据，而不是最近若干部）。 */
+    suspend fun worksFor(filter: WorksFilter, limit: Int = 60): List<WorkCard> =
+        db.worksCardDao().cards(WorksCardSql.limited(filter, limit)).map { it.toWorkCard() }
+
     /** 推荐理由用的收藏样本（有界）。 */
     suspend fun favoriteWorks(limit: Int = 20): List<WorkCard> =
         db.worksCardDao().cards(WorksCardSql.favorites(limit)).map { it.toWorkCard() }

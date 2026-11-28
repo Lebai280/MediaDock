@@ -26,10 +26,11 @@ class SubtitleRepository(
     private val providers: List<SubtitleProvider>,
 ) {
 
-    /** 当前用的源（暂时只有第一个；要切换就在设置里选，接口已经留好）。 */
-    val active: SubtitleProvider get() = providers.first()
+    /** 当前用的源：第一个已配置的；都未配置就返回第一个，由界面引导去配置。 */
+    suspend fun activeProvider(): SubtitleProvider =
+        providers.firstOrNull { it.isConfigured() } ?: providers.first()
 
-    suspend fun isConfigured(): Boolean = active.isConfigured()
+    suspend fun isConfigured(): Boolean = activeProvider().isConfigured()
 
     suspend fun search(
         query: String,
@@ -37,12 +38,12 @@ class SubtitleRepository(
         season: Int?,
         episode: Int?,
         languages: String,
-    ): List<SubtitleHit> = active.search(query, year, season, episode, languages)
+    ): List<SubtitleHit> = activeProvider().search(query, year, season, episode, languages)
 
     /** 下载一条并落盘。 */
     suspend fun download(hit: SubtitleHit): LocalSubtitle {
         val file = try {
-            active.download(hit)
+            activeProvider().download(hit)
         } catch (e: CancellationException) {
             throw e   // 取消要原样抛出，不得作为业务失败吞掉
         } catch (e: Exception) {

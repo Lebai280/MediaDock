@@ -58,6 +58,7 @@ import com.lovelev.mediadock.ui.common.PageHeader
 import com.lovelev.mediadock.ui.common.SectionHeader
 import com.lovelev.mediadock.ui.common.StateKind
 import com.lovelev.mediadock.ui.common.StateView
+import com.lovelev.mediadock.ui.theme.LocalAppDensity
 import com.lovelev.mediadock.ui.theme.Space
 import kotlinx.coroutines.launch
 
@@ -86,6 +87,7 @@ fun LibraryScreen(
     val snackbar = LocalSnackbarHost.current
     var actionCard by remember { mutableStateOf<WorkCard?>(null) }
     val genreSections by vm.genreSections.collectAsState()
+    val totalCount by vm.totalCount.collectAsState()
     val recommended = vm.recommended
     val recommendReasons = vm.recommendReasons
 
@@ -160,6 +162,7 @@ fun LibraryScreen(
 
                 else -> HomeFeed(
                     cards = cards,
+                    totalCount = totalCount,
                     recommended = recommended,
                     recommendReasons = recommendReasons,
                     genreSections = genreSections,
@@ -207,6 +210,7 @@ fun LibraryScreen(
 @Composable
 private fun HomeFeed(
     cards: LazyPagingItems<WorkCard>,
+    totalCount: Int,
     recommended: List<WorkCard>,
     recommendReasons: Map<String, String>,
     genreSections: List<GenreCardRow>,
@@ -217,17 +221,19 @@ private fun HomeFeed(
     onShuffle: () -> Unit,
     onLongPress: (WorkCard) -> Unit,
 ) {
+    val density = LocalAppDensity.current
+    var expandedGenre by remember { mutableStateOf<String?>(null) }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 104.dp),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = Space.lg, vertical = Space.md),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(Space.xxl),
+        contentPadding = PaddingValues(horizontal = density.rowHorizontal, vertical = Space.md),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
+        verticalArrangement = Arrangement.spacedBy(Space.xl),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
             PageHeader(
                 title = stringResource(R.string.library_title),
-                subtitle = if (cards.itemCount > 0) stringResource(R.string.library_count, cards.itemCount) else null,
+                subtitle = if (totalCount > 0) stringResource(R.string.library_count, totalCount) else null,
             )
         }
 
@@ -269,6 +275,11 @@ private fun HomeFeed(
                 WorkSectionRow(
                     title = row.genre,
                     cards = row.cards,
+                    count = row.cards.size,
+                    expanded = expandedGenre == row.genre,
+                    onToggleExpand = {
+                        expandedGenre = if (expandedGenre == row.genre) null else row.genre
+                    },
                     onOpenDetail = onOpenDetail,
                     onLongPress = onLongPress,
                 )

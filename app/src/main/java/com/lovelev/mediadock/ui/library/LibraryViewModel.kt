@@ -10,7 +10,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.lovelev.mediadock.core.data.GENRE_TAGS_COVERED_BY_TYPE
+import com.lovelev.mediadock.core.data.LIBRARY_TYPE_TAGS
 import com.lovelev.mediadock.core.data.WorkCard
+import com.lovelev.mediadock.core.data.WorksFilter
 import com.lovelev.mediadock.data.local.MediaItemEntity
 import com.lovelev.mediadock.data.local.Playlist
 import com.lovelev.mediadock.data.local.TitleDetail
@@ -25,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -98,6 +102,14 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
     private val _genreSections = MutableStateFlow<List<GenreCardRow>>(emptyList())
     val genreSections: StateFlow<List<GenreCardRow>> = _genreSections.asStateFlow()
 
+    /**
+     * 全库影片数。不能用 Paging 的 itemCount —— 那个只算已加载的页，
+     * 首屏会显示成「共 30 部」这类偏小的数字。
+     */
+    val totalCount: StateFlow<Int> = container.library.items
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
     init {
         viewModelScope.launch { refreshHeader() }
     }
@@ -113,11 +125,37 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun refreshHeader() {
         viewModelScope.launch {
-            _genreSections.value = genreCardRows(
-                container.libraryQuery.recentWorks(limit = 200),
-            )
+            _genreSections.value = buildGenreSections()
             refreshRecommendations()
         }
+    }
+
+    /**
+     * 首页分类行：标签口径与筛选面板一致（全库类型频次），
+     * 每个标签再用数据库查询取全部作品，而不是只展示最近若干部里的零星几张。
+     */
+    private suspend fun buildGenreSections(): List<GenreCardRow> {
+        val all = container.libraryQuery.recentWorks(limit = 2000)
+        val genreNames = all.flatMap { it.genres }
+            .groupingBy { it }
+            .eachCount()
+            .entries.sortedByDescending { it.value }
+            .map { it.key }
+
+        val rows = mutableListOf<GenreCardRow>()
+        // 动漫 / 综艺在筛选面板里是独立的类型项，首页也给独立一行
+        LIBRARY_TYPE_TAGS.forEach { type ->
+            val cards = container.libraryQuery.worksFor(WorksFilter(type = type))
+            if (cards.isNotEmpty()) rows += GenreCardRow(type, cards)
+        }
+        genreNames
+            .filter { it !in GENRE_TAGS_COVERED_BY_TYPE }
+            .take(MAX_GENRE_TAGS)
+            .forEach { genre ->
+                val cards = container.libraryQuery.worksFor(WorksFilter(genre = genre))
+                if (cards.isNotEmpty()) rows += GenreCardRow(genre, cards)
+            }
+        return rows
     }
 
     private suspend fun refreshRecommendations() {
@@ -164,6 +202,8 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     companion object {
+        private const val MAX_GENRE_TAGS = 12
+
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
             initializer { LibraryViewModel(container) }
         }

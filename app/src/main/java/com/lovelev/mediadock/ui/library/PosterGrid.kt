@@ -48,6 +48,8 @@ import com.lovelev.mediadock.data.tmdb.TmdbClient
 import com.lovelev.mediadock.ui.common.PosterTile
 import com.lovelev.mediadock.ui.common.pressScale
 import com.lovelev.mediadock.ui.common.rememberHapticTick
+import com.lovelev.mediadock.ui.theme.LocalAppDensity
+import com.lovelev.mediadock.ui.theme.Space
 
 /** 横滑行里一块海报的宽度。 */
 internal val SECTION_CARD_WIDTH = 112.dp
@@ -308,11 +310,15 @@ fun PosterGrid(
 ) {
     // 分季分集是纯函数，另有单测（WallEntryTest）
     val wall = remember(items) { groupWall(items) }
+    val density = LocalAppDensity.current
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 104.dp),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(
+            horizontal = density.rowHorizontal,
+            vertical = Space.md,
+        ),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

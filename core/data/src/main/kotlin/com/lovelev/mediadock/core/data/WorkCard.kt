@@ -7,6 +7,12 @@ import com.lovelev.mediadock.data.local.WorkCardRow
 
 enum class WorksSort { TITLE, RATING, YEAR, RECENT }
 
+/** 首页分类行额外展示的类型标签，与筛选面板的类型项保持一致。 */
+val LIBRARY_TYPE_TAGS: List<String> = listOf("动漫", "综艺")
+
+/** 这些题材名已由类型行覆盖，避免同一批内容出两行。 */
+val GENRE_TAGS_COVERED_BY_TYPE: Set<String> = setOf("动画", "综艺", "真人秀")
+
 /** 海报墙的一块（电影或剧）。[paths] 是该作品的全部文件，详情页仍按旧 path 接口工作。 */
 data class WorkCard(
     val id: String,
@@ -105,6 +111,12 @@ object WorksCardSql {
         return SimpleSQLiteQuery(sql, filter.args())
     }
 
+    /** 带任意筛选条件的有界集合（首页分类行按标签取全量样本用）。 */
+    fun limited(filter: WorksFilter, limit: Int = 60): SupportSQLiteQuery {
+        val sql = "$SELECT AND ${where(filter)} ORDER BY ${orderBy(filter.sort)} LIMIT $limit"
+        return SimpleSQLiteQuery(sql, filter.args())
+    }
+
     fun random(limit: Int = 5): SupportSQLiteQuery =
         SimpleSQLiteQuery("$SELECT ORDER BY RANDOM() LIMIT $limit")
 
@@ -169,8 +181,7 @@ data class WorksFilter(
     /** 全部 / 2020年代 / 具体年份 */
     val year: String = "",
     val sort: WorksSort = WorksSort.RECENT,
-) {
-    internal fun args(): Array<Any?> {
+) {    internal fun args(): Array<Any?> {
         val args = mutableListOf<Any?>()
         SearchText.query(query)?.let { args += it }
         if (genre.isNotBlank()) args += genre

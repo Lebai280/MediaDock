@@ -4,35 +4,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,16 +32,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.lovelev.mediadock.R
 import com.lovelev.mediadock.data.local.MediaItemEntity
 import com.lovelev.mediadock.data.local.PlaybackProgress
 import com.lovelev.mediadock.data.tmdb.TmdbClient
 import com.lovelev.mediadock.ui.common.EmptyState
+import com.lovelev.mediadock.ui.common.PageTopBar
+import com.lovelev.mediadock.ui.common.SettingsDivider
 import com.lovelev.mediadock.ui.common.pressScale
 import com.lovelev.mediadock.ui.common.rememberHapticTick
 import com.lovelev.mediadock.ui.formatClock
+import com.lovelev.mediadock.ui.theme.LocalAppDensity
+import com.lovelev.mediadock.ui.theme.Space
 
 /**
  * 播放历史 —— 按「最近看过」倒序，带进度和「接着看」。
@@ -60,7 +56,6 @@ import com.lovelev.mediadock.ui.formatClock
  * **不需要新建表**）。名字和海报从媒体库那份里查；查不到（从浏览页直接播、没进过库的）
  * 就退回文件名 —— 那种条目一样能点开接着看，因为进度就是按 path 记的。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     vm: HistoryViewModel,
@@ -97,30 +92,27 @@ fun HistoryScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text("播放历史") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
-                    }
-                },
-            )
-        },
-    ) { insets ->
+    val density = LocalAppDensity.current
+    Column(modifier = modifier.fillMaxSize()) {
+        PageTopBar(
+            title = stringResource(R.string.history_title),
+            backLabel = stringResource(R.string.action_back),
+            onBack = onBack,
+        )
+
         if (ui.recent.isEmpty()) {
-            EmptyState(Icons.Filled.DateRange, "暂无记录", Modifier.padding(insets))
-            return@Scaffold
+            EmptyState(Icons.Filled.DateRange, stringResource(R.string.history_empty))
+            return@Column
         }
 
         LazyColumn(
-            modifier = Modifier.padding(insets).fillMaxSize(),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                horizontal = density.rowHorizontal,
+                vertical = Space.sm,
+            ),
         ) {
-            items(ui.recent, key = { it.path }) { entry ->
+            itemsIndexed(ui.recent, key = { _, entry -> entry.path }) { index, entry ->
                 HistoryRow(
                     entry = entry,
                     item = ui.byPath[entry.path],
@@ -129,6 +121,7 @@ fun HistoryScreen(
                         onPlay(entry.path, vm.queueFor(entry.path))
                     },
                 )
+                if (index < ui.recent.lastIndex) SettingsDivider()
             }
         }
     }
@@ -150,12 +143,10 @@ private fun HistoryRow(
         0f
     }
 
+    val density = LocalAppDensity.current
     val interaction = remember { MutableInteractionSource() }
     val tick = rememberHapticTick()
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        tonalElevation = 1.dp,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .pressScale(interaction)
@@ -163,15 +154,14 @@ private fun HistoryRow(
                 interactionSource = interaction,
                 indication = ripple(),
                 onClick = { tick(); onClick() },
-            ),
+            )
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(vertical = density.rowVertical),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
         Poster(item?.posterPath, title)
 
-        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(start = Space.md)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -194,16 +184,6 @@ private fun HistoryRow(
                     modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
                 )
             }
-        }
-
-        Spacer(Modifier.width(8.dp))
-        IconButton(onClick = onClick) {
-            Icon(
-                imageVector = Icons.Filled.PlayArrow,
-                contentDescription = "接着看",
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
         }
     }
 }

@@ -414,10 +414,9 @@ private fun AppNavHost(
             fadeIn(tween(Motion.normal)) + slideInHorizontally(tween(Motion.normal)) { it / 20 }
         },
         exitTransition = { fadeOut(tween(Motion.fast)) },
-        popEnterTransition = { fadeIn(tween(Motion.normal)) },
-        popExitTransition = {
-            fadeOut(tween(Motion.fast)) + slideOutHorizontally(tween(Motion.normal)) { it / 20 }
-        },
+        // 返回只做淡入淡出：详情页内容重（大图 + 长列表），叠加横移动画时掉帧明显
+        popEnterTransition = { fadeIn(tween(Motion.fast)) },
+        popExitTransition = { fadeOut(tween(Motion.fast)) },
     ) {
         composable(Routes.ADD_SOURCE) {
             val vm: SourceViewModel = viewModel(factory = factories.sourceForm)
@@ -479,6 +478,7 @@ private fun AppNavHost(
                     navController.navigate(Routes.PLAYER)
                 },
                 onRelogin = relogin,
+                onBack = { navController.popBackStack() },
             )
         }
 
@@ -486,6 +486,7 @@ private fun AppNavHost(
             val vm: SettingsViewModel = viewModel(factory = factories.settings)
             SettingsScreen(
                 vm = vm,
+                onBack = { navController.popBackStack() },
                 onOpenSources = { navController.navigate(Routes.SOURCES) },
                 onLoggedOut = relogin,
                 onOpenLogs = { navController.navigate(Routes.LOGS) },

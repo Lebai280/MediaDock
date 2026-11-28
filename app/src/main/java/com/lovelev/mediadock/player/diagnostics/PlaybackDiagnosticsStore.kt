@@ -19,6 +19,9 @@ data class PlaybackDiagnostics(
     val videoFrameRate: Float? = null,
     val audioMime: String? = null,
     val audioChannels: Int? = null,
+    /** 播放器给出的实时带宽估计（bit/s）；未起播或本地文件可能为空。 */
+    val bandwidthEstimate: Long? = null,
+    val bytesLoaded: Long? = null,
     val droppedFrames: Int = 0,
     val firstFrameRendered: Boolean = false,
     val errorCode: String? = null,

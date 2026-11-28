@@ -15,7 +15,7 @@ import com.lovelev.mediadock.ui.common.EmptyState
 import com.lovelev.mediadock.R
 import com.lovelev.mediadock.ui.common.PageHeader
 import com.lovelev.mediadock.ui.library.PosterGrid
-import com.lovelev.mediadock.ui.theme.Space
+import com.lovelev.mediadock.ui.theme.LocalAppDensity
 
 @Composable
 fun FavoritesScreen(
@@ -25,12 +25,17 @@ fun FavoritesScreen(
 ) {
     val items by vm.items.collectAsState()
     val progress by vm.progress.collectAsState()
+    val density = LocalAppDensity.current
 
     Column(modifier.fillMaxSize()) {
         PageHeader(
             title = stringResource(R.string.favorites_title),
-            subtitle = if (items.isNotEmpty()) "共 ${items.size} 部" else null,
-            modifier = Modifier.padding(horizontal = Space.lg),
+            subtitle = if (items.isNotEmpty()) {
+                stringResource(R.string.library_count, items.size)
+            } else {
+                null
+            },
+            modifier = Modifier.padding(horizontal = density.rowHorizontal),
         )
         if (items.isEmpty()) {
             EmptyState(

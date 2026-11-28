@@ -87,6 +87,10 @@ class AppContainer(context: Context) {
     /** TMDB 走同一个普通客户端：它是短请求，跟媒体流不是一回事，可以带 callTimeout。 */
     val tmdbClient: TmdbClient = TmdbClient(okHttpClient)
 
+    /** 豆瓣搜索（只读 suggest 接口，不碰详情页的反爬）。 */
+    val douban: com.lovelev.mediadock.data.douban.DoubanClient =
+        com.lovelev.mediadock.data.douban.DoubanClient(okHttpClient)
+
     val credentials: SecureCredentialStore = SecureCredentialStore(appContext)
 
     /** 多数据源注册表（加密配置 + 内存快照 + `sources` 表镜像）。 */
@@ -246,14 +250,15 @@ class AppContainer(context: Context) {
     val updateChecker: UpdateChecker = UpdateChecker(okHttpClient)
 
     /**
-     * 字幕：搜索 / 下载 / 落盘。**源是可切换的** —— 现在只接了 OpenSubtitles，
-     * 以后加别的站只要往 providers 里再塞一个实现（界面只认 SubtitleProvider 接口）。
+     * 字幕：搜索 / 下载 / 落盘。**源是可切换的** —— 取第一个已配置的：
+     * OpenSubtitles 填了凭据就用它，否则自动落到 SubHD（无需配置）。
      */
     val subtitles: SubtitleRepository by lazy {
         SubtitleRepository(
             context = appContext,
             providers = listOf(
                 OpenSubtitlesProvider(okHttpClient) { credentials.loadSubtitleCredentials() },
+                com.lovelev.mediadock.data.subtitle.SubHdProvider(okHttpClient),
             ),
         )
     }

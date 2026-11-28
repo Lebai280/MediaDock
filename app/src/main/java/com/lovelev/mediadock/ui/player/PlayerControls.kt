@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.Audiotrack
@@ -84,8 +85,10 @@ internal fun PlayerControls(
     playing: Boolean,
     quality: com.lovelev.mediadock.data.prefs.StreamQuality,
     onQuality: (com.lovelev.mediadock.data.prefs.StreamQuality) -> Unit,
-    resizeLabel: String,
-    onCycleResize: () -> Unit,
+    qualitySupported: Boolean,
+    qualityFallback: Boolean,
+    resizeIndex: Int,
+    onResizeSelect: (Int) -> Unit,
     onSeek: (Long) -> Unit,
     onInfo: () -> Unit,
     onDiagnostics: () -> Unit,
@@ -96,11 +99,15 @@ internal fun PlayerControls(
     onBack: () -> Unit,
 ) {
     var moreExpanded by remember { mutableStateOf(false) }
-    var subtitleExpanded by remember { mutableStateOf(false) }
-    var audioExpanded by remember { mutableStateOf(false) }
+    var menuPage by remember { mutableStateOf(MenuPage.ROOT) }
     var speedExpanded by remember { mutableStateOf(false) }
-    var qualityExpanded by remember { mutableStateOf(false) }
     var speed by remember(controller) { mutableStateOf(controller.playbackParameters.speed) }
+
+    val resizeLabels = listOf(
+        stringResource(R.string.resize_fit),
+        stringResource(R.string.resize_zoom),
+        stringResource(R.string.resize_fill),
+    )
 
     val textGroups = remember(tracks) {
         tracks?.groups?.filter { it.type == C.TRACK_TYPE_TEXT }.orEmpty()
@@ -150,11 +157,15 @@ internal fun PlayerControls(
             IconButton(
                 onClick = onBack,
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(Color.Black.copy(alpha = 0.32f)),
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回", tint = Color.White)
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    tint = Color.White,
+                )
             }
             Text(
                 text = title,
@@ -167,186 +178,249 @@ internal fun PlayerControls(
 
             Box {
                 IconButton(
-                    onClick = { moreExpanded = true },
+                    onClick = {
+                        menuPage = MenuPage.ROOT
+                        moreExpanded = true
+                    },
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.32f)),
                 ) {
-                    Icon(Icons.Filled.MoreHoriz, "更多", tint = Color.White)
+                    Icon(
+                        imageVector = Icons.Filled.MoreHoriz,
+                        contentDescription = stringResource(R.string.action_more),
+                        tint = Color.White,
+                    )
                 }
-                // 更多：字幕 / 音轨 / 详细信息 / 截图（都在这里，顶部就不挤了）
-                // 带图标 + 强调色的条目：纯文字在小屏/亮画面上太难认（用户反馈「提示不明显」）
+                // 更多：单个菜单按页切换（画面 / 字幕与音轨 / 工具），不再叠多个 Popup
                 DropdownMenu(
                     expanded = moreExpanded,
                     onDismissRequest = { moreExpanded = false },
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.widthIn(max = 180.dp),
+                    modifier = Modifier.widthIn(min = 220.dp, max = 280.dp),
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(if (subtitlesOn) "字幕（开）" else "字幕") },
-                        leadingIcon = {
-                            Icon(Icons.Filled.Subtitles, null, tint = MaterialTheme.colorScheme.primary)
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        onClick = { moreExpanded = false; subtitleExpanded = true },
-                    )
-                    // 只有一条音轨就不显示这项 —— 一个选项的菜单没有意义
-                    if (audioGroups.size > 1) {
-                        DropdownMenuItem(
-                            text = { Text("音轨") },
-                            leadingIcon = {
-                                Icon(Icons.Filled.Audiotrack, null, tint = MaterialTheme.colorScheme.primary)
-                            },
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            onClick = { moreExpanded = false; audioExpanded = true },
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text("画中画") },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Filled.PictureInPicture,
-                                null,
-                                tint = MaterialTheme.colorScheme.primary,
+                    when (menuPage) {
+                        MenuPage.ROOT -> {
+                            MenuGroupLabel(stringResource(R.string.player_menu_group_picture))
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (qualitySupported) {
+                                            stringResource(R.string.player_quality) + "：" + qualityLabel(quality)
+                                        } else {
+                                            stringResource(R.string.player_quality_unsupported)
+                                        },
+                                    )
+                                },
+                                enabled = qualitySupported,
+                                leadingIcon = {
+                                    Icon(Icons.Filled.Tune, null, tint = MaterialTheme.colorScheme.primary)
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                onClick = { menuPage = MenuPage.QUALITY },
                             )
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        onClick = { moreExpanded = false; onEnterPip() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("详细") },
-                        leadingIcon = {
-                            Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.primary)
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        onClick = { moreExpanded = false; onInfo() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("诊断") },
-                        leadingIcon = {
-                            Icon(Icons.Filled.Monitor, null, tint = MaterialTheme.colorScheme.primary)
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        onClick = { moreExpanded = false; onDiagnostics() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.player_quality) + "：" + qualityLabel(quality)) },
-                        leadingIcon = {
-                            Icon(Icons.Filled.Tune, null, tint = MaterialTheme.colorScheme.primary)
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        onClick = { moreExpanded = false; qualityExpanded = true },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.player_aspect) + "：" + resizeLabel) },
-                        leadingIcon = {
-                            Icon(Icons.Filled.CropFree, null, tint = MaterialTheme.colorScheme.primary)
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        onClick = { moreExpanded = false; onCycleResize() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("截图") },
-                        leadingIcon = {
-                            Icon(Icons.Filled.PhotoCamera, null, tint = MaterialTheme.colorScheme.primary)
-                        },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        onClick = { moreExpanded = false; onScreenshot() },
-                    )
-                }
-
-                // 画质子菜单
-                DropdownMenu(
-                    expanded = qualityExpanded,
-                    onDismissRequest = { qualityExpanded = false },
-                ) {
-                    com.lovelev.mediadock.data.prefs.StreamQuality.entries.forEach { option ->
-                        val active = option == quality
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    if (active) "● ${qualityLabel(option)}" else qualityLabel(option),
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        stringResource(R.string.player_aspect) + "：" +
+                                            resizeLabels[resizeIndex],
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.CropFree, null, tint = MaterialTheme.colorScheme.primary)
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                onClick = { menuPage = MenuPage.RESIZE },
+                            )
+                            HorizontalDivider()
+                            MenuGroupLabel(stringResource(R.string.player_menu_group_tracks))
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (subtitlesOn) {
+                                            stringResource(R.string.player_subtitle_on)
+                                        } else {
+                                            stringResource(R.string.settings_section_subtitle)
+                                        },
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.Subtitles, null, tint = MaterialTheme.colorScheme.primary)
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                onClick = { menuPage = MenuPage.SUBTITLE },
+                            )
+                            if (audioGroups.size > 1) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.player_audio)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Filled.Audiotrack, null, tint = MaterialTheme.colorScheme.primary)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    onClick = { menuPage = MenuPage.AUDIO },
                                 )
-                            },
-                            onClick = {
-                                onQuality(option)
-                                qualityExpanded = false
-                            },
-                        )
-                    }
-                }
+                            }
+                            HorizontalDivider()
+                            MenuGroupLabel(stringResource(R.string.player_menu_group_tools))
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.player_pip)) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Filled.PictureInPicture,
+                                        null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                onClick = { moreExpanded = false; onEnterPip() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.player_info)) },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.Info, null, tint = MaterialTheme.colorScheme.primary)
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                onClick = { moreExpanded = false; onInfo() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.player_diagnostics)) },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.Monitor, null, tint = MaterialTheme.colorScheme.primary)
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                onClick = { moreExpanded = false; onDiagnostics() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.player_screenshot)) },
+                                leadingIcon = {
+                                    Icon(Icons.Filled.PhotoCamera, null, tint = MaterialTheme.colorScheme.primary)
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                onClick = { moreExpanded = false; onScreenshot() },
+                            )
+                        }
 
-                // 音轨面板：列出现有音轨，点一条切过去；没有解码器的轨道明确标注
-                DropdownMenu(expanded = audioExpanded, onDismissRequest = { audioExpanded = false }) {
-                    audioGroups.forEachIndexed { index, group ->
-                        val supported = group.isSupported
-                        val label = audioTrackLabel(group.getTrackFormat(0), index) +
-                            if (supported) "" else " · 无解码器"
-                        DropdownMenuItem(
-                            text = {
+                        MenuPage.QUALITY -> {
+                            MenuBackItem(stringResource(R.string.player_quality)) {
+                                menuPage = MenuPage.ROOT
+                            }
+                            if (qualityFallback) {
                                 Text(
-                                    text = if (group.isSelected) "● $label" else label,
-                                    color = if (supported) {
-                                        Color.Unspecified
-                                    } else {
-                                        MaterialTheme.colorScheme.error
+                                    text = stringResource(R.string.player_quality_fallback),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                )
+                            }
+                            com.lovelev.mediadock.data.prefs.StreamQuality.entries.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(qualityLabel(option)) },
+                                    leadingIcon = CheckIcon(option == quality, reserved = true),
+                                    onClick = {
+                                        onQuality(option)
+                                        moreExpanded = false
                                     },
                                 )
-                            },
-                            onClick = {
-                                AppLog.d("player", "audio -> $label (supported=$supported)")
-                                controller.trackSelectionParameters = controller.trackSelectionParameters
-                                    .buildUpon()
-                                    .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0))
-                                    .build()
-                                audioExpanded = false
-                            },
-                        )
-                    }
-                }
+                            }
+                        }
 
-                // 字幕面板：关掉 / 选轨 / 本地文件 / 在线搜索
-                DropdownMenu(
-                    expanded = subtitleExpanded,
-                    onDismissRequest = { subtitleExpanded = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("关闭字幕") },
-                        onClick = {
-                            AppLog.d("player", "subtitle -> off")
-                            controller.trackSelectionParameters = controller.trackSelectionParameters
-                                .buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
-                            subtitleExpanded = false
-                        },
-                    )
-                    textGroups.forEach { group ->
-                        val format = group.getTrackFormat(0)
-                        val label = format.label
-                            ?: format.language?.let { Locale.forLanguageTag(it).displayLanguage }
-                            ?: "字幕轨"
-                        DropdownMenuItem(
-                            text = { Text(if (group.isSelected) "● $label" else label) },
-                            onClick = {
-                                AppLog.d("player", "subtitle -> $label")
-                                controller.trackSelectionParameters = controller.trackSelectionParameters
-                                    .buildUpon()
-                                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                                    .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0))
-                                    .build()
-                                subtitleExpanded = false
-                            },
-                        )
+                        MenuPage.RESIZE -> {
+                            MenuBackItem(stringResource(R.string.player_aspect)) {
+                                menuPage = MenuPage.ROOT
+                            }
+                            resizeLabels.forEachIndexed { index, label ->
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    leadingIcon = CheckIcon(index == resizeIndex, reserved = true),
+                                    onClick = {
+                                        onResizeSelect(index)
+                                        moreExpanded = false
+                                    },
+                                )
+                            }
+                        }
+
+                        MenuPage.AUDIO -> {
+                            MenuBackItem(stringResource(R.string.player_audio)) {
+                                menuPage = MenuPage.ROOT
+                            }
+                            audioGroups.forEachIndexed { index, group ->
+                                val supported = group.isSupported
+                                val base = audioTrackLabel(group.getTrackFormat(0), index)
+                                val label = if (supported) {
+                                    base
+                                } else {
+                                    stringResource(R.string.player_track_no_decoder, base)
+                                }
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = label,
+                                            color = if (supported) {
+                                                Color.Unspecified
+                                            } else {
+                                                MaterialTheme.colorScheme.error
+                                            },
+                                        )
+                                    },
+                                    leadingIcon = CheckIcon(group.isSelected, reserved = true),
+                                    onClick = {
+                                        AppLog.d("player", "audio -> $label (supported=$supported)")
+                                        controller.trackSelectionParameters = controller.trackSelectionParameters
+                                            .buildUpon()
+                                            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0))
+                                            .build()
+                                        moreExpanded = false
+                                    },
+                                )
+                            }
+                        }
+
+                        MenuPage.SUBTITLE -> {
+                            MenuBackItem(stringResource(R.string.settings_section_subtitle)) {
+                                menuPage = MenuPage.ROOT
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.player_subtitle_off)) },
+                                leadingIcon = CheckIcon(!subtitlesOn, reserved = true),
+                                onClick = {
+                                    AppLog.d("player", "subtitle -> off")
+                                    controller.trackSelectionParameters = controller.trackSelectionParameters
+                                        .buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
+                                    moreExpanded = false
+                                },
+                            )
+                            textGroups.forEach { group ->
+                                val format = group.getTrackFormat(0)
+                                val label = format.label
+                                    ?: format.language?.let { Locale.forLanguageTag(it).displayLanguage }
+                                    ?: stringResource(R.string.player_subtitle_track)
+                                DropdownMenuItem(
+                                    text = { Text(label) },
+                                    leadingIcon = CheckIcon(group.isSelected, reserved = true),
+                                    onClick = {
+                                        AppLog.d("player", "subtitle -> $label")
+                                        controller.trackSelectionParameters = controller.trackSelectionParameters
+                                            .buildUpon()
+                                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                                            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0))
+                                            .build()
+                                        moreExpanded = false
+                                    },
+                                )
+                            }
+                            if (textGroups.isNotEmpty()) HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.player_subtitle_local)) },
+                                onClick = { moreExpanded = false; onLoadLocalSubtitle() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.player_subtitle_search)) },
+                                onClick = { moreExpanded = false; onSearchSubtitles() },
+                            )
+                        }
                     }
-                    if (textGroups.isNotEmpty()) HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text("从本地文件加载…") },
-                        onClick = { subtitleExpanded = false; onLoadLocalSubtitle() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("在线搜索…") },
-                        onClick = { subtitleExpanded = false; onSearchSubtitles() },
-                    )
                 }
             }
         }
@@ -383,7 +457,11 @@ internal fun PlayerControls(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (playing) "暂停" else "播放",
+                            contentDescription = if (playing) {
+                                stringResource(R.string.player_pause)
+                            } else {
+                                stringResource(R.string.action_play)
+                            },
                             tint = Color.Black,
                             modifier = Modifier.size(24.dp),
                         )
@@ -401,7 +479,7 @@ internal fun PlayerControls(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_skip_previous),
-                        contentDescription = "上一集",
+                        contentDescription = stringResource(R.string.player_previous),
                         tint = Color.White.copy(alpha = if (hasPrev) 1f else 0.3f),
                         modifier = Modifier.size(22.dp),
                     )
@@ -418,7 +496,7 @@ internal fun PlayerControls(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_skip_next),
-                        contentDescription = "下一集",
+                        contentDescription = stringResource(R.string.player_next),
                         tint = Color.White.copy(alpha = if (hasNext) 1f else 0.3f),
                         modifier = Modifier.size(22.dp),
                     )
@@ -454,6 +532,7 @@ internal fun PlayerControls(
                         SPEEDS.forEach { value ->
                             DropdownMenuItem(
                                 text = { Text(speedLabel(value)) },
+                                leadingIcon = CheckIcon(value == speed),
                                 onClick = {
                                     AppLog.d("player", "speed -> $value")
                                     controller.setPlaybackSpeed(value)
@@ -492,7 +571,7 @@ private fun BarIconButton(
         enabled = enabled,
         interactionSource = interaction,
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -502,6 +581,53 @@ private fun BarIconButton(
     ) {
         content()
     }
+}
+
+@Composable
+private fun MenuBackItem(label: String, onBack: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(label, style = MaterialTheme.typography.labelLarge) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        onClick = onBack,
+    )
+    HorizontalDivider()
+}
+
+/** 「更多」菜单的当前页；子页在原菜单内切换，避免叠 Popup 导致点开即关。 */
+private enum class MenuPage { ROOT, QUALITY, RESIZE, AUDIO, SUBTITLE }
+
+@Composable
+private fun MenuGroupLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+    )
+}
+
+/** 选中态统一用勾选图标；[reserved] 时未选中也留同宽占位，避免文字左右跳。 */
+private fun CheckIcon(selected: Boolean, reserved: Boolean = false): (@Composable () -> Unit)? = when {
+    selected -> {
+        {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+            )
+        }
+    }
+    reserved -> {
+        { Spacer(Modifier.size(24.dp)) }
+    }
+    else -> null
 }
 
 @Composable

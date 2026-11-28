@@ -4,22 +4,18 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Context.CLIPBOARD_SERVICE
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -27,18 +23,33 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.lovelev.mediadock.R
 import com.lovelev.mediadock.core.model.SourceType
+import com.lovelev.mediadock.ui.common.IconAction
+import com.lovelev.mediadock.ui.common.InlineNotice
+import com.lovelev.mediadock.ui.common.NoticeTone
+import com.lovelev.mediadock.ui.common.PageTopBar
+import com.lovelev.mediadock.ui.common.SettingsDivider
+import com.lovelev.mediadock.ui.common.SettingsRow
+import com.lovelev.mediadock.ui.common.StateKind
+import com.lovelev.mediadock.ui.common.StateView
+import com.lovelev.mediadock.ui.theme.Space
+import kotlinx.coroutines.launch
 
-/** 数据源管理：列出全部源，启用/停用、编辑、分享、删除（含影响条目数）。 */
+/**
+ * 数据源管理：列出全部源。
+ *
+ * 行内只留两个明确目标：整行进入编辑、开关切换启用；分享/删除收进行尾溢出菜单，
+ * 不再让删除图标常驻抢占点击。空态走 [StateView]，并给一个「添加数据源」出口。
+ */
 @Composable
 fun SourcesScreen(
     vm: SourcesViewModel,
@@ -49,152 +60,162 @@ fun SourcesScreen(
     val state by vm.state.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val shareDone = stringResource(R.string.sources_share_done)
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        PageTopBar(
+            title = stringResource(R.string.sources_title),
+            backLabel = stringResource(R.string.action_back),
+            onBack = onBack,
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-            }
-            Text(
-                text = "数据源",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.weight(1f),
+            IconAction(
+                icon = Icons.Filled.Add,
+                label = stringResource(R.string.sources_add),
+                onClick = onAdd,
             )
-            IconButton(onClick = onAdd) {
-                Icon(Icons.Filled.Add, contentDescription = "添加数据源")
-            }
         }
 
         state.hint?.let {
-            Text(
+            InlineNotice(
                 text = it,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                tone = NoticeTone.INFO,
+                modifier = Modifier.padding(horizontal = Space.lg, vertical = Space.xs),
             )
         }
 
         if (state.sources.isEmpty()) {
-            Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-                Text("暂无数据源", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            StateView(
+                kind = StateKind.EMPTY,
+                title = stringResource(R.string.sources_empty),
+                actionLabel = stringResource(R.string.sources_add),
+                onAction = onAdd,
+            )
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(state.sources, key = { it.id }) { source ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { vm.showDetail(source) }
-                            .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = source.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = listOfNotNull(
-                                    typeLabel(source.type),
-                                    source.url.substringAfter("://").substringBefore('/'),
-                                    if (source.credentialOk) null else "凭据损坏",
-                                ).joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Switch(
-                            checked = source.enabled,
-                            onCheckedChange = { enabled ->
-                                vm.setEnabled(source.id, enabled)
-                            },
-                        )
-                        IconButton(onClick = { vm.requestDelete(source) }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "删除数据源")
-                        }
-                    }
-                    HorizontalDivider()
+                    SourceRow(
+                        name = source.name,
+                        subtitle = listOfNotNull(
+                            typeLabel(source.type),
+                            source.url.substringAfter("://").substringBefore('/'),
+                            if (source.credentialOk) null else stringResource(R.string.sources_credential_broken),
+                        ).joinToString(" · "),
+                        enabled = source.enabled,
+                        onToggle = { enabled -> vm.setEnabled(source.id, enabled) },
+                        onEdit = { onEdit(source.id) },
+                        onShare = if (source.type == SourceType.WEBDAV) {
+                            {
+                                scope.launch {
+                                    vm.shareText(source)?.let { text ->
+                                        copyToClipboard(context, text)
+                                        vm.showHint(shareDone)
+                                    }
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                        onDelete = { vm.requestDelete(source) },
+                    )
+                    SettingsDivider()
                 }
             }
         }
-    }
-
-    state.detail?.let { source ->
-        AlertDialog(
-            onDismissRequest = vm::dismissDetail,
-            title = { Text(source.name) },
-            text = {
-                Column {
-                    Text(typeLabel(source.type), style = MaterialTheme.typography.bodyMedium)
-                    if (source.url.isNotBlank()) Text(source.url, style = MaterialTheme.typography.bodySmall)
-                    if (!source.credentialOk) {
-                        Text(
-                            "凭据无法解密，请编辑并重新填写",
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.dismissDetail()
-                    onEdit(source.id)
-                }) { Text("编辑") }
-            },
-            dismissButton = {
-                Row {
-                    if (source.type == SourceType.WEBDAV) {
-                        TextButton(onClick = {
-                            vm.dismissDetail()
-                            scope.launch {
-                                vm.shareText(source)?.let { text ->
-                                    copyToClipboard(context, text)
-                                    vm.showHint("分享配置已复制")
-                                }
-                            }
-                        }) { Text("分享") }
-                    }
-                    TextButton(onClick = vm::dismissDetail) { Text("关闭") }
-                }
-            },
-        )
     }
 
     state.pendingDelete?.let { source ->
         AlertDialog(
             onDismissRequest = vm::cancelDelete,
-            title = { Text("删除数据源") },
+            title = { Text(stringResource(R.string.sources_delete_title)) },
             text = {
                 Text(
-                    buildString {
-                        append("将删除「${source.name}」的凭据与该源的扫描文件。")
-                        state.impact?.let { append("影响 $it 个文件。") }
-                        append("作品与播放进度会保留。")
-                    },
+                    stringResource(
+                        R.string.sources_delete_body,
+                        source.name,
+                        state.impact ?: 0,
+                    ),
                 )
             },
             confirmButton = {
-                TextButton(onClick = vm::deleteConfirmed) { Text("删除") }
+                TextButton(onClick = vm::deleteConfirmed) {
+                    Text(
+                        text = stringResource(R.string.action_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             },
             dismissButton = {
-                TextButton(onClick = vm::cancelDelete) { Text("取消") }
+                TextButton(onClick = vm::cancelDelete) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
 }
 
 @Composable
+private fun SourceRow(
+    name: String,
+    subtitle: String,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onShare: (() -> Unit)?,
+    onDelete: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    SettingsRow(
+        title = name,
+        subtitle = subtitle,
+        onClick = onEdit,
+        showChevron = false,
+        trailing = {
+            Switch(checked = enabled, onCheckedChange = onToggle)
+            Box {
+                IconAction(
+                    icon = Icons.Filled.MoreVert,
+                    label = stringResource(R.string.action_more),
+                    onClick = { menuOpen = true },
+                )
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    onShare?.let { share ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_share)) },
+                            onClick = {
+                                menuOpen = false
+                                share()
+                            },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_edit)) },
+                        onClick = {
+                            menuOpen = false
+                            onEdit()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = stringResource(R.string.action_delete),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        },
+                        onClick = {
+                            menuOpen = false
+                            onDelete()
+                        },
+                    )
+                }
+            }
+        },
+    )
+}
+
+@Composable
 private fun typeLabel(type: SourceType): String = when (type) {
     SourceType.WEBDAV -> "WebDAV"
-    SourceType.LOCAL -> "本地"
+    SourceType.LOCAL -> stringResource(R.string.source_type_local)
     SourceType.SMB -> "SMB"
     SourceType.EMBY -> "Emby"
     SourceType.JELLYFIN -> "Jellyfin"
@@ -203,6 +224,6 @@ private fun typeLabel(type: SourceType): String = when (type) {
 
 /** 分享文本由 ViewModel 拼装，这里只负责写入剪贴板。 */
 private fun copyToClipboard(context: Context, text: String) {
-    val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val manager = context.getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
     manager.setPrimaryClip(ClipData.newPlainText("Mooring 数据源", text))
 }

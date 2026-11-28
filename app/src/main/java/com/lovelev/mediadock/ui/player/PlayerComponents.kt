@@ -52,12 +52,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.Tracks
+import com.lovelev.mediadock.R
 import com.lovelev.mediadock.data.log.AppLog
 import com.lovelev.mediadock.core.model.AudioMode
 import com.lovelev.mediadock.core.model.DeviceCapabilities
@@ -85,6 +87,8 @@ internal fun InfoDialog(
     path: String,
     position: Long,
     duration: Long,
+    bufferedMs: Long,
+    bandwidth: Long?,
     tracks: Tracks?,
     onDismiss: () -> Unit,
 ) {
@@ -105,6 +109,16 @@ internal fun InfoDialog(
                 InfoRow("名称", title)
                 InfoRow("路径", path)
                 InfoRow("时长", "${formatClock(duration)}（${formatClock(position)} 已播）")
+                if (bufferedMs > 0L) {
+                    InfoRow(
+                        stringResource(R.string.player_info_buffered),
+                        stringResource(
+                            R.string.player_info_buffered_value,
+                            formatClock(bufferedMs),
+                            formatClock((bufferedMs - position).coerceAtLeast(0L)),
+                        ),
+                    )
+                }
                 video?.let {
                     val resolution = if (it.width > 0 && it.height > 0) "${it.width}×${it.height}" else ""
                     val fps = if (it.frameRate > 0f) "${it.frameRate.toInt()}fps" else ""
@@ -113,6 +127,9 @@ internal fun InfoDialog(
                     }
                     it.codecs?.let { c -> InfoRow("编码", c) }
                     if (it.bitrate > 0) InfoRow("码率", "${formatSize(it.bitrate / 8L)}/s")
+                }
+                bandwidth?.takeIf { it > 0L }?.let {
+                    InfoRow(stringResource(R.string.player_info_bandwidth), "${formatSize(it / 8L)}/s")
                 }
                 if (subtitleCount > 0) InfoRow("字幕轨", "$subtitleCount 条")
             }

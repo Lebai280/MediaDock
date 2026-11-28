@@ -1,24 +1,14 @@
 package com.lovelev.mediadock.ui.settings
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import com.lovelev.mediadock.R
-import com.lovelev.mediadock.ui.common.SectionHeader
-import com.lovelev.mediadock.ui.theme.AccentTheme
-import com.lovelev.mediadock.ui.theme.AppDensity
-import com.lovelev.mediadock.ui.theme.LocalAccentSetter
-import com.lovelev.mediadock.ui.theme.LocalAccentTheme
-import com.lovelev.mediadock.ui.theme.LocalAppDensity
-import com.lovelev.mediadock.ui.theme.LocalDensitySetter
-import com.lovelev.mediadock.ui.theme.ThemeMode
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.res.painterResource
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,11 +17,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -41,32 +33,49 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import com.lovelev.mediadock.ui.formatSize
+import com.lovelev.mediadock.BuildConfig
+import com.lovelev.mediadock.R
 import com.lovelev.mediadock.data.log.AppLog
 import com.lovelev.mediadock.data.prefs.AudioChannelCap
 import com.lovelev.mediadock.data.prefs.RefreshMatchingMode
 import com.lovelev.mediadock.data.prefs.SubtitleSize
-import com.lovelev.mediadock.BuildConfig
-import kotlinx.coroutines.launch
+import com.lovelev.mediadock.ui.common.PageTopBar
+import com.lovelev.mediadock.ui.common.SettingsChoiceRow
+import com.lovelev.mediadock.ui.common.SettingsDivider
+import com.lovelev.mediadock.ui.common.SettingsNote
+import com.lovelev.mediadock.ui.common.SettingsRow
+import com.lovelev.mediadock.ui.common.SettingsSection
+import com.lovelev.mediadock.ui.common.SettingsValueRow
+import com.lovelev.mediadock.ui.formatSize
+import com.lovelev.mediadock.ui.theme.AccentTheme
+import com.lovelev.mediadock.ui.theme.AppDensity
+import com.lovelev.mediadock.ui.theme.LocalAccentSetter
+import com.lovelev.mediadock.ui.theme.LocalAccentTheme
+import com.lovelev.mediadock.ui.theme.LocalAppDensity
+import com.lovelev.mediadock.ui.theme.LocalDensitySetter
+import com.lovelev.mediadock.ui.theme.Motion
+import com.lovelev.mediadock.ui.theme.Radii
+import com.lovelev.mediadock.ui.theme.Space
+import com.lovelev.mediadock.ui.theme.ThemeMode
 
+/**
+ * 设置页。
+ *
+ * 位置分布按 Astryx：页面顶栏 → 若干分区（标题 + 行 + 分隔线），分区之间 28dp；
+ * 每行只有一个点击目标，说明文字不占行。选择项用填充胶囊 + 勾，不再用「● 文字」。
+ */
 @Composable
 fun SettingsScreen(
     vm: SettingsViewModel,
+    onBack: () -> Unit,
     onOpenSources: () -> Unit,
     onLoggedOut: () -> Unit,
     onOpenLogs: () -> Unit,
@@ -81,13 +90,10 @@ fun SettingsScreen(
     }
 
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val appDensity = LocalAppDensity.current
+    val density = LocalAppDensity.current
     val densitySetter = LocalDensitySetter.current
     val accent = LocalAccentTheme.current
     val accentSetter = LocalAccentSetter.current
-    val saved = vm.tmdbSecret.isNotBlank()
-    val host = vm.sourceHost
     val itemCount by vm.itemCount.collectAsState()
     val sourceCount by vm.sourceCount.collectAsState()
 
@@ -105,35 +111,41 @@ fun SettingsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+            .padding(horizontal = Space.lg),
+        verticalArrangement = Arrangement.spacedBy(Space.xxl),
     ) {
-        Spacer(Modifier.height(4.dp))
+        PageTopBar(
+            title = stringResource(R.string.settings_title),
+            backLabel = stringResource(R.string.action_back),
+            onBack = onBack,
+        )
 
         // ---- 外观 ----
-        Section("外观") {
+        SettingsSection(stringResource(R.string.settings_section_appearance)) {
             ThemeModeRow(current = vm.themeMode, onPick = vm::pickThemeMode)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            PlaybackChoiceRow(
-                label = "列表密度",
+            SettingsDivider()
+            SettingsChoiceRow(
+                label = stringResource(R.string.settings_density),
                 options = listOf(
-                    "舒适" to (appDensity == AppDensity.COMFORTABLE),
-                    "紧凑" to (appDensity == AppDensity.COMPACT),
+                    stringResource(R.string.settings_density_comfortable),
+                    stringResource(R.string.settings_density_compact),
                 ),
-                onPick = { index ->
+                selectedIndex = if (density == AppDensity.COMFORTABLE) 0 else 1,
+                onSelect = { index ->
                     densitySetter?.invoke(
                         if (index == 0) AppDensity.COMFORTABLE else AppDensity.COMPACT,
                     )
                 },
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            PlaybackChoiceRow(
-                label = "主题色",
+            SettingsDivider()
+            SettingsChoiceRow(
+                label = stringResource(R.string.settings_accent),
                 options = listOf(
-                    "柠檬绿" to (accent == AccentTheme.LIME),
-                    "中性蓝" to (accent == AccentTheme.NEUTRAL),
+                    stringResource(R.string.settings_accent_lime),
+                    stringResource(R.string.settings_accent_neutral),
                 ),
-                onPick = { index ->
+                selectedIndex = if (accent == AccentTheme.LIME) 0 else 1,
+                onSelect = { index ->
                     accentSetter?.invoke(
                         if (index == 0) AccentTheme.LIME else AccentTheme.NEUTRAL,
                     )
@@ -142,301 +154,295 @@ fun SettingsScreen(
         }
 
         // ---- 播放 ----
-        Section("播放") {
-            PlaybackChoiceRow(
-                label = "帧率匹配",
+        SettingsSection(stringResource(R.string.settings_section_playback)) {
+            SettingsChoiceRow(
+                label = stringResource(R.string.settings_refresh_matching),
                 options = listOf(
-                    "自动" to (vm.refreshMatchingMode == RefreshMatchingMode.AUTO),
-                    "关闭" to (vm.refreshMatchingMode == RefreshMatchingMode.OFF),
+                    stringResource(R.string.settings_option_auto),
+                    stringResource(R.string.settings_option_off),
                 ),
-                onPick = { index ->
+                selectedIndex = if (vm.refreshMatchingMode == RefreshMatchingMode.AUTO) 0 else 1,
+                onSelect = { index ->
                     vm.pickRefreshMatching(
                         if (index == 0) RefreshMatchingMode.AUTO else RefreshMatchingMode.OFF,
                     )
                 },
             )
-            HorizontalDivider()
-            PlaybackChoiceRow(
-                label = "音频声道上限",
+            SettingsDivider()
+            SettingsChoiceRow(
+                label = stringResource(R.string.settings_audio_cap),
                 options = listOf(
-                    "自动" to (vm.audioChannelCap == AudioChannelCap.AUTO),
-                    "5.1" to (vm.audioChannelCap == AudioChannelCap.SURROUND),
-                    "立体声" to (vm.audioChannelCap == AudioChannelCap.STEREO),
+                    stringResource(R.string.settings_option_auto),
+                    stringResource(R.string.settings_audio_surround),
+                    stringResource(R.string.settings_audio_stereo),
                 ),
-                onPick = { index -> vm.pickAudioChannelCap(AudioChannelCap.entries[index]) },
+                selectedIndex = vm.audioChannelCap.ordinal,
+                onSelect = { index -> vm.pickAudioChannelCap(AudioChannelCap.entries[index]) },
             )
-            Text(
-                text = "下次播放生效；声道上限只限制轨道选择，实际下混由系统/解码器处理。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            )
+            SettingsNote(stringResource(R.string.settings_audio_cap_note))
         }
 
-        // ---- 字幕字号 ----
-        Section("字幕") {
-            PlaybackChoiceRow(
-                label = "字号",
+        // ---- 字幕 ----
+        SettingsSection(stringResource(R.string.settings_section_subtitle)) {
+            SettingsChoiceRow(
+                label = stringResource(R.string.settings_subtitle_size),
                 options = listOf(
-                    "小" to (vm.subtitleSize == SubtitleSize.SMALL),
-                    "标准" to (vm.subtitleSize == SubtitleSize.NORMAL),
-                    "大" to (vm.subtitleSize == SubtitleSize.LARGE),
-                    "特大" to (vm.subtitleSize == SubtitleSize.HUGE),
+                    stringResource(R.string.settings_subtitle_small),
+                    stringResource(R.string.settings_subtitle_normal),
+                    stringResource(R.string.settings_subtitle_large),
+                    stringResource(R.string.settings_subtitle_huge),
                 ),
-                onPick = { vm.pickSubtitleSize(SubtitleSize.entries[it]) },
+                selectedIndex = vm.subtitleSize.ordinal,
+                onSelect = { vm.pickSubtitleSize(SubtitleSize.entries[it]) },
             )
-            Text(
-                text = "只调整字号；字幕自带的字体、颜色、底色与描边保持不变。带特效的字幕（ASS/SSA）不调整。进入播放页后生效。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            )
+            SettingsNote(stringResource(R.string.settings_subtitle_note))
         }
 
         // ---- 数据源 ----
-        Section("数据源") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onOpenSources)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("数据源", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text(
-                    text = "$sourceCount 个",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = " ›",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            HorizontalDivider()
+        SettingsSection(stringResource(R.string.settings_section_sources)) {
+            SettingsRow(
+                title = stringResource(R.string.settings_section_sources),
+                onClick = onOpenSources,
+                trailing = {
+                    Text(
+                        text = stringResource(R.string.settings_source_count, sourceCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            )
+            SettingsDivider()
             // 本地媒体。**推荐使用系统媒体库**：仅需一次权限授权，整库通过一次查询返回；
             // SAF 逐目录遍历较慢。「指定文件夹」用于系统媒体库无法覆盖的场景。
-            Text(
-                text = "扫描系统媒体库",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        if (vm.hasMediaPermission()) {
-                            vm.scanMediaStore()
-                        } else {
-                            askMediaPermission.launch(vm.mediaPermission())
-                        }
+            SettingsRow(
+                title = stringResource(R.string.settings_scan_media_store),
+                onClick = {
+                    if (vm.hasMediaPermission()) {
+                        vm.scanMediaStore()
+                    } else {
+                        askMediaPermission.launch(vm.mediaPermission())
                     }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-            )
-            HorizontalDivider()
-            Text(
-                text = if (vm.localFolderLabel.isBlank()) {
-                    "指定文件夹…"
-                } else {
-                    "文件夹 · ${vm.localFolderLabel}"
                 },
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        if (vm.localFolderLabel.isBlank()) pickLocalFolder.launch(null) else vm.scanLocal()
-                    }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                showChevron = false,
             )
-            vm.localHint?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
-                )
-            }
+            SettingsDivider()
+            SettingsRow(
+                title = if (vm.localFolderLabel.isBlank()) {
+                    stringResource(R.string.settings_pick_folder)
+                } else {
+                    stringResource(R.string.settings_folder_label, vm.localFolderLabel)
+                },
+                onClick = {
+                    if (vm.localFolderLabel.isBlank()) {
+                        pickLocalFolder.launch(null)
+                    } else {
+                        vm.scanLocal()
+                    }
+                },
+                showChevron = false,
+            )
+            vm.localHint?.let { hint -> SettingsNote(hint) }
             if (vm.localFolderLabel.isNotBlank()) {
-                HorizontalDivider()
-                Text(
-                    text = "移除本地文件夹",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { vm.removeLocal() }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(R.string.settings_remove_folder),
+                    onClick = vm::removeLocal,
+                    showChevron = false,
+                    titleColor = MaterialTheme.colorScheme.error,
                 )
             }
-            HorizontalDivider()
         }
 
         // ---- 刮削 ----
-        Section("刮削") {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+        val tmdbCanSave = vm.tmdbSecret.isNotBlank() && !vm.saved
+        SettingsSection(
+            title = stringResource(R.string.settings_section_scrape),
+            actionLabel = if (tmdbCanSave) stringResource(R.string.action_save) else null,
+            onAction = { if (tmdbCanSave) vm.save() },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = density.rowHorizontal, vertical = Space.md),
+            ) {
                 OutlinedTextField(
                     value = vm.tmdbSecret,
                     onValueChange = vm::editTmdbSecret,
-                    label = { Text("TMDB 凭据") },
-                    placeholder = { Text("API Read Access Token 或 API Key") },
+                    label = { Text(stringResource(R.string.settings_tmdb_token)) },
+                    placeholder = { Text(stringResource(R.string.settings_tmdb_token_hint)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = vm::save,
-                    enabled = vm.tmdbSecret.isNotBlank() && !vm.saved,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(if (vm.saved) "已保存" else if (saved) "更新" else "保存")
+                if (vm.saved) {
+                    Spacer(Modifier.height(Space.sm))
+                    Text(
+                        text = stringResource(R.string.action_saved),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
                 }
             }
         }
 
         // ---- 字幕源 ----
-        Section("字幕源") {
-            Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+        val subtitleCanSave = vm.subtitleKey.isNotBlank() && vm.subtitleUser.isNotBlank() &&
+            vm.subtitlePass.isNotBlank() && !vm.subtitleSaved
+        SettingsSection(
+            title = stringResource(R.string.settings_section_subtitle_source),
+            actionLabel = if (subtitleCanSave) stringResource(R.string.action_save) else null,
+            onAction = { if (subtitleCanSave) vm.saveSubtitles() },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = density.rowHorizontal, vertical = Space.md),
+                verticalArrangement = Arrangement.spacedBy(Space.sm),
+            ) {
                 OutlinedTextField(
                     value = vm.subtitleKey,
                     onValueChange = vm::editSubtitleKey,
-                    label = { Text("OpenSubtitles API Key") },
+                    label = { Text(stringResource(R.string.settings_subtitle_api_key)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = vm.subtitleUser,
                     onValueChange = vm::editSubtitleUser,
-                    label = { Text("账号") },
+                    label = { Text(stringResource(R.string.settings_subtitle_user)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = vm.subtitlePass,
                     onValueChange = vm::editSubtitlePass,
-                    label = { Text("密码") },
+                    label = { Text(stringResource(R.string.settings_subtitle_pass)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(12.dp))
-                Button(
-                    onClick = vm::saveSubtitles,
-                    enabled = vm.subtitleKey.isNotBlank() && vm.subtitleUser.isNotBlank() &&
-                        vm.subtitlePass.isNotBlank() && !vm.subtitleSaved,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(if (vm.subtitleSaved) "已保存" else "保存")
+                if (vm.subtitleSaved) {
+                    Text(
+                        text = stringResource(R.string.action_saved),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
                 }
             }
         }
 
         // ---- 媒体库 ----
-        Section("媒体库") {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("影片数", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text(
-                    text = itemCount.toString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            HorizontalDivider()
-            DestructiveRow("清空媒体库") { vm.requestConfirm(Confirmable.ClearLibrary) }
+        SettingsSection(stringResource(R.string.settings_section_library)) {
+            SettingsValueRow(
+                label = stringResource(R.string.settings_item_count),
+                value = itemCount.toString(),
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(R.string.settings_clear_library),
+                onClick = { vm.requestConfirm(Confirmable.ClearLibrary) },
+                showChevron = false,
+                titleColor = MaterialTheme.colorScheme.error,
+            )
         }
 
         // ---- 关于 ----
-        Section("关于") {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("版本", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text(
-                    text = BuildConfig.VERSION_NAME,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            HorizontalDivider()
-
-            HorizontalDivider()
-            // 运行日志：出问题时让用户自己看、自己复制，不用连电脑
-            ValueRow(
-                label = "运行日志",
-                value = formatSize(AppLog.fileSizeBytes()),
-                onClick = onOpenLogs,
+        SettingsSection(stringResource(R.string.settings_section_about)) {
+            SettingsValueRow(
+                label = stringResource(R.string.settings_version),
+                value = BuildConfig.VERSION_NAME,
             )
-            HorizontalDivider()
-            ValueRow(
-                label = "播放能力 / 诊断",
-                value = "设备、解码器与最近播放",
+            SettingsDivider()
+            // 运行日志：出问题时让用户自己看、自己复制，不用连电脑
+            SettingsRow(
+                title = stringResource(R.string.settings_logs),
+                onClick = onOpenLogs,
+                trailing = {
+                    Text(
+                        text = formatSize(AppLog.fileSizeBytes()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+            )
+            SettingsDivider()
+            SettingsRow(
+                title = stringResource(R.string.settings_capabilities),
                 onClick = onOpenCapabilities,
             )
-            HorizontalDivider()
+            SettingsDivider()
 
             // 检查更新：命中新版本就展开成一条「下载新版本」；其余状态就一行字，点一下重新查
             when (val state = vm.update) {
-                is UpdateUiState.Available -> Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                is UpdateUiState.Available -> Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = density.rowHorizontal, vertical = Space.md),
+                ) {
                     Text(
-                        text = "发现新版本 ${state.manifest.versionName}",
+                        text = stringResource(R.string.settings_update_available, state.manifest.versionName),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.tertiary,
                     )
                     state.manifest.notes?.takeIf { it.isNotBlank() }?.let {
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(Space.xs))
                         Text(
                             text = it,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(Space.md))
                     Button(
                         onClick = { openUrl(context, state.manifest.url) },
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("下载新版本") }
+                    ) { Text(stringResource(R.string.settings_download_update)) }
                 }
 
-                else -> ValueRow(
-                    label = "检查更新",
+                else -> SettingsValueRow(
+                    label = stringResource(R.string.settings_check_update),
                     value = when (state) {
-                        UpdateUiState.Checking -> "检查中…"
-                        UpdateUiState.UpToDate -> "已是最新版本"
+                        UpdateUiState.Checking -> stringResource(R.string.settings_checking)
+                        UpdateUiState.UpToDate -> stringResource(R.string.settings_up_to_date)
                         is UpdateUiState.Failed -> state.message
                         else -> ""
                     },
                     valueIsError = state is UpdateUiState.Failed,
-                    onClick = { vm.checkUpdate(manual = true) },
+                    onClick = if (state is UpdateUiState.Checking) {
+                        null
+                    } else {
+                        { vm.checkUpdate(manual = true) }
+                    },
                 )
             }
 
-            HorizontalDivider()
+            SettingsDivider()
 
             // 用户的网站（站点品牌叫「星屿」）
-            ValueRow(
-                label = SITE_LABEL,
-                value = SITE_HOST,
+            SettingsRow(
+                title = SITE_LABEL,
                 onClick = { openUrl(context, SITE_URL) },
+                trailing = {
+                    Text(
+                        text = SITE_HOST,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
             )
 
-            HorizontalDivider()
+            SettingsDivider()
             // 申请 TMDB key 时承诺过要在应用里显示署名，这里就是那一处 —— 不得删除
             Text(
                 text = "This product uses the TMDB API but is not endorsed or certified by TMDB.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(horizontal = density.rowHorizontal, vertical = Space.md),
             )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Space.xl))
     }
 
     vm.confirming?.let { action ->
@@ -457,11 +463,16 @@ fun SettingsScreen(
                         }
                     },
                 ) {
-                    Text("确定", color = MaterialTheme.colorScheme.error)
+                    Text(
+                        text = stringResource(R.string.settings_confirm),
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = vm::dismissConfirm) { Text("取消") }
+                TextButton(onClick = vm::dismissConfirm) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -474,42 +485,12 @@ fun SettingsScreen(
  * 而为了三个图标引 `material-icons-extended` 会把包撑大二十多 MB，不值。
  */
 @Composable
-private fun PlaybackChoiceRow(
-    label: String,
-    options: List<Pair<String, Boolean>>,
-    onPick: (Int) -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            options.forEachIndexed { index, (text, selected) ->
-                val color by animateColorAsState(
-                    targetValue = if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    animationSpec = tween(180),
-                    label = "choiceColor",
-                )
-                TextButton(onClick = { onPick(index) }) {
-                    Text(
-                        text = if (selected) "● $text" else text,
-                        color = color,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun ThemeModeRow(current: ThemeMode, onPick: (ThemeMode) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.md, vertical = Space.md),
+        horizontalArrangement = Arrangement.spacedBy(Space.sm),
     ) {
         ThemeMode.entries.forEach { mode ->
             val selected = mode == current
@@ -519,7 +500,7 @@ private fun ThemeModeRow(current: ThemeMode, onPick: (ThemeMode) -> Unit) {
                 } else {
                     MaterialTheme.colorScheme.surfaceVariant
                 },
-                animationSpec = tween(180),
+                animationSpec = tween(Motion.normal),
                 label = "themeModeContainer",
             )
             val contentColor by animateColorAsState(
@@ -528,18 +509,18 @@ private fun ThemeModeRow(current: ThemeMode, onPick: (ThemeMode) -> Unit) {
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                animationSpec = tween(180),
+                animationSpec = tween(Motion.normal),
                 label = "themeModeContent",
             )
             Surface(
                 onClick = { onPick(mode) },
-                shape = RoundedCornerShape(12.dp),
+                shape = Radii.poster,
                 color = containerColor,
                 modifier = Modifier.weight(1f),
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(vertical = 10.dp),
+                    modifier = Modifier.padding(vertical = Space.sm),
                 ) {
                     Icon(
                         painter = painterResource(mode.iconRes()),
@@ -547,7 +528,7 @@ private fun ThemeModeRow(current: ThemeMode, onPick: (ThemeMode) -> Unit) {
                         tint = contentColor,
                         modifier = Modifier.size(22.dp),
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(Space.xs))
                     Text(
                         text = mode.label,
                         style = MaterialTheme.typography.labelSmall,
@@ -565,37 +546,6 @@ private fun ThemeMode.iconRes(): Int = when (this) {
     ThemeMode.DARK -> R.drawable.ic_theme_dark
 }
 
-@Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SectionHeader(
-            title = title,
-            modifier = Modifier.padding(bottom = 8.dp),
-        )
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column { content() }
-        }
-    }
-}
-
-@Composable
-private fun DestructiveRow(label: String, onClick: () -> Unit) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.error,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-    )
-}
-
 /** 把分享文本放进剪贴板（用平台 API，不得使用已废弃的 Compose 剪贴板包装）。 */
 internal fun copyToClipboard(context: Context, text: String) {
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
@@ -608,41 +558,6 @@ private fun openUrl(context: Context, url: String) {
     runCatching {
         context.startActivity(
             Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }
-}
-
-/** 左标题右值的一行；给了 [onClick] 才可点。 */
-@Composable
-private fun ValueRow(
-    label: String,
-    value: String,
-    valueIsError: Boolean = false,
-    onClick: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            color = if (valueIsError) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

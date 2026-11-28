@@ -187,9 +187,59 @@ class DetailViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** 选中一条候选：应用到整部剧/整部片，并清掉旧的详情缓存。 */
-    fun applyMatch(paths: List<String>, match: TmdbMatch) {
+    // ---- 豆瓣匹配：只写片名/年份覆盖，不动 TMDB 详情 ----
+
+    var doubanCandidates by mutableStateOf<List<com.lovelev.mediadock.data.douban.DoubanSubject>>(
+        emptyList(),
+    )
+        private set
+    var doubanBusy by mutableStateOf(false)
+        private set
+    var doubanEmpty by mutableStateOf(false)
+        private set
+
+    fun searchDouban(query: String) {
         viewModelScope.launch {
+            doubanBusy = true
+            doubanCandidates = emptyList()
+            doubanEmpty = false
+            notice = null
+            try {
+                doubanCandidates = container.douban.suggest(query)
+                doubanEmpty = doubanCandidates.isEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notice = e.message
+            } finally {
+                doubanBusy = false
+            }
+        }
+    }
+
+    fun applyDouban(
+        paths: List<String>,
+        subject: com.lovelev.mediadock.data.douban.DoubanSubject,
+    ) {
+        viewModelScope.launch {
+            doubanBusy = true
+            notice = null
+            try {
+                container.library.saveOverride(paths, subject.title, subject.year)
+                doubanCandidates = emptyList()
+                doubanEmpty = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notice = e.message ?: "应用失败"
+            } finally {
+                doubanBusy = false
+            }
+        }
+    }
+
+    /** 选中一条候选：应用到整部剧/整部片，并清掉旧的详情缓存。 */
+    fun applyMatch(paths: List<String>, match: TmdbMatch) {        viewModelScope.launch {
             matchBusy = true
             notice = null
             try {

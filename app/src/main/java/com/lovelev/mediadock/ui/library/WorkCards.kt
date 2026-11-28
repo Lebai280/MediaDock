@@ -2,11 +2,14 @@ package com.lovelev.mediadock.ui.library
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -20,6 +23,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,24 +53,6 @@ import com.lovelev.mediadock.ui.theme.Space
 
 /** 分类行的一块（works 版本）。 */
 data class GenreCardRow(val genre: String, val cards: List<WorkCard>)
-
-/** 有界分类行：按出现次数取前 [maxGenres] 个类型，每行最多 [perRow] 部。 */
-fun genreCardRows(
-    cards: List<WorkCard>,
-    maxGenres: Int = 6,
-    perRow: Int = 20,
-): List<GenreCardRow> {
-    val byGenre = LinkedHashMap<String, MutableList<WorkCard>>()
-    cards.forEach { card ->
-        card.genres.forEach { genre ->
-            byGenre.getOrPut(genre) { mutableListOf() }.add(card)
-        }
-    }
-    return byGenre.entries
-        .sortedByDescending { it.value.size }
-        .take(maxGenres)
-        .map { GenreCardRow(it.key, it.value.take(perRow)) }
-}
 
 /**
  * 首页主视觉（billboard）：一张 16:9 大图 + 片名 + 元信息 + 进度。
@@ -199,6 +186,7 @@ fun WorkBillboard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WorkSectionRow(
     title: String,
@@ -207,19 +195,62 @@ fun WorkSectionRow(
     modifier: Modifier = Modifier,
     count: Int? = null,
     onLongPress: ((WorkCard) -> Unit)? = null,
+    expanded: Boolean = false,
+    onToggleExpand: (() -> Unit)? = null,
 ) {
     if (cards.isEmpty()) return
-    Column(modifier = modifier.fillMaxWidth().padding(bottom = Space.lg)) {
-        SectionHeader(title = title, count = count)
-        Spacer(Modifier.height(Space.md))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.md)) {
-            items(cards, key = { it.id }) { card ->
-                WorkPosterCard(
-                    card = card,
-                    onClick = { onOpenDetail(card.paths) },
-                    onLongClick = onLongPress?.let { callback -> { callback(card) } },
-                    modifier = Modifier.width(SECTION_CARD_WIDTH),
+    Column(modifier = modifier.fillMaxWidth().padding(bottom = Space.md)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (onToggleExpand != null) {
+                        Modifier.clickable(onClick = onToggleExpand)
+                    } else {
+                        Modifier
+                    },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SectionHeader(title = title, count = count, modifier = Modifier.weight(1f))
+            if (onToggleExpand != null) {
+                Icon(
+                    imageVector = if (expanded) {
+                        Icons.Filled.KeyboardArrowUp
+                    } else {
+                        Icons.Filled.KeyboardArrowDown
+                    },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+        Spacer(Modifier.height(Space.sm))
+        if (expanded) {
+            // 展开：整组铺成网格，一屏看全同一类型的片子
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.sm),
+                verticalArrangement = Arrangement.spacedBy(Space.md),
+            ) {
+                cards.forEach { card ->
+                    WorkPosterCard(
+                        card = card,
+                        onClick = { onOpenDetail(card.paths) },
+                        onLongClick = onLongPress?.let { callback -> { callback(card) } },
+                        modifier = Modifier.width(SECTION_CARD_WIDTH),
+                    )
+                }
+            }
+        } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                items(cards, key = { it.id }) { card ->
+                    WorkPosterCard(
+                        card = card,
+                        onClick = { onOpenDetail(card.paths) },
+                        onLongClick = onLongPress?.let { callback -> { callback(card) } },
+                        modifier = Modifier.width(SECTION_CARD_WIDTH),
+                    )
+                }
             }
         }
     }

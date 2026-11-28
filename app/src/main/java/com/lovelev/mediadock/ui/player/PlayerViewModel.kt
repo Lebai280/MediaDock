@@ -79,6 +79,14 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
     var quality by mutableStateOf(settings.streamQuality())
         private set
 
+    /** 画质档位只对夸克源有效：本地 / WebDAV / SMB 的地址与档位无关。 */
+    var qualitySupported by mutableStateOf(false)
+        private set
+
+    /** 切档后拿到的是同一个地址：说明片源没有这一档，仍播原画。 */
+    var qualityFallback by mutableStateOf(false)
+        private set
+
     /**
      * 队列的内容指纹，用来判断「控制器上挂的是不是同一批」——见 [PlayerScreen]。
      * 除队列外还带上画质与已解析地址的摘要：换画质后会重新取流，指纹必须跟着变，
@@ -99,14 +107,25 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
     /** 切换画质：保存设置，并从当前位置重新取流。 */
     fun chooseQuality(value: StreamQuality) {
         if (value == quality) return
+        val before = (state as? PlayerState.Ready)?.items?.firstOrNull()?.url
         settings.setStreamQuality(value)
         quality = value
         val position = controller?.currentPosition ?: 0L
-        start(resumePositionOverride = position)
+        start(resumePositionOverride = position, previousUrl = before)
     }
 
     fun markSelectionApplied() {
         container.playbackSelection.markApplied()
+    }
+
+    /** 当前画面比例档位（0 适应 / 1 裁剪 / 2 拉伸）；退出播放页后保留。 */
+    var aspectMode by mutableStateOf(settings.aspectMode())
+        private set
+
+    fun chooseAspectMode(index: Int) {
+        if (index == aspectMode) return
+        settings.setAspectMode(index)
+        aspectMode = index
     }
 
     var controller by mutableStateOf<MediaController?>(null)
@@ -162,7 +181,7 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
         super.onCleared()
     }
 
-    private fun start(resumePositionOverride: Long? = null) {
+    private fun start(resumePositionOverride: Long? = null, previousUrl: String? = null) {
         val selected = container.playbackSelection.path
         if (selected == null || queue.isEmpty()) {
             state = PlayerState.Unavailable("没有选中要播放的文件")
@@ -175,6 +194,8 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
             val allSources = container.sources.refresh().filter { it.enabled && it.credentialOk }
             val byId = allSources.associateBy { it.id }
             val known = byId.keys
+            qualitySupported = container.playableUrlResolver
+                .sourceFor(selected, byId, known)?.type == SourceType.QUARK
             // 本地条目不需要数据源 —— 整队都是本地的就不该因为没配数据源而拒绝播放
             val allLocal = queue.all(LocalMedia::isLocal)
             if (!allLocal && byId.isEmpty()) {
@@ -208,6 +229,10 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
                 state = PlayerState.Unavailable("解析不出可播的地址")
                 return@launch
             }
+            val newUrl = items.firstOrNull { it.path == selected }?.url ?: items.first().url
+            qualityFallback = previousUrl != null &&
+                quality != StreamQuality.AUTO &&
+                newUrl == previousUrl
             state = PlayerState.Ready(
                 items = items,
                 startIndex = items.indexOfFirst { it.path == selected }.coerceAtLeast(0),
@@ -265,8 +290,8 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
         return result
     }
 
-    /** 当前字幕源的展示名（现在只有 OpenSubtitles）。 */
-    val subtitleProviderName: String get() = container.subtitles.active.name
+    /** 当前字幕源的展示名；由 [loadSubtitlesConfigured] 按已配置的源刷新。 */
+    var subtitleProviderName: String by mutableStateOf("")
 
     /** 字幕源凭据配好了没 —— 没配就引导去设置页。 */
     suspend fun subtitlesConfigured(): Boolean = container.subtitles.isConfigured()
@@ -387,7 +412,11 @@ class PlayerViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun loadSubtitlesConfigured() {
-        viewModelScope.launch { subtitlesConfigured = container.subtitles.isConfigured() }
+        viewModelScope.launch {
+            val provider = container.subtitles.activeProvider()
+            subtitleProviderName = provider.name
+            subtitlesConfigured = provider.isConfigured()
+        }
     }
 
     fun searchSubtitlesNow(path: String) {

@@ -49,6 +49,8 @@ import android.content.Context.CLIPBOARD_SERVICE
 import com.lovelev.mediadock.R
 import com.lovelev.mediadock.core.model.SourceType
 import com.lovelev.mediadock.ui.common.PageHeader
+import com.lovelev.mediadock.ui.theme.LocalAppDensity
+import com.lovelev.mediadock.ui.theme.Space
 
 @Composable
 fun AddSourceScreen(
@@ -70,12 +72,13 @@ fun AddSourceScreen(
         vm.applySharedOnce(clipboardText(context))
     }
 
+    val density = LocalAppDensity.current
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = density.rowHorizontal, vertical = Space.lg),
+        verticalArrangement = Arrangement.spacedBy(Space.lg),
     ) {
         PageHeader(
             title = if (vm.editingId != null) {

@@ -88,4 +88,137 @@
 
     <!-- 读屏 -->
     <string name="poster_watched_percent">已看 %1$d%%</string>
+
+    <!-- 设置类页面通用动作 -->
+    <string name="action_back">返回</string>
+    <string name="action_save">保存</string>
+    <string name="action_saved">已保存</string>
+    <string name="action_edit">编辑</string>
+    <string name="action_share">分享</string>
+    <string name="action_close">关闭</string>
+    <string name="action_add">添加</string>
+    <string name="action_play">播放</string>
+    <string name="action_sort">排序</string>
+    <string name="action_more">更多</string>
+
+    <!-- 设置页 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_section_playback">播放</string>
+    <string name="settings_section_subtitle">字幕</string>
+    <string name="settings_section_sources">数据源</string>
+    <string name="settings_section_scrape">刮削</string>
+    <string name="settings_section_subtitle_source">字幕源</string>
+    <string name="settings_section_library">媒体库</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_density">列表密度</string>
+    <string name="settings_density_comfortable">舒适</string>
+    <string name="settings_density_compact">紧凑</string>
+    <string name="settings_accent">主题色</string>
+    <string name="settings_accent_lime">柠檬绿</string>
+    <string name="settings_accent_neutral">中性蓝</string>
+    <string name="settings_refresh_matching">帧率匹配</string>
+    <string name="settings_option_auto">自动</string>
+    <string name="settings_option_off">关闭</string>
+    <string name="settings_audio_cap">音频声道上限</string>
+    <string name="settings_audio_surround">5.1</string>
+    <string name="settings_audio_stereo">立体声</string>
+    <string name="settings_audio_cap_note">下次播放生效；声道上限只限制轨道选择，实际下混由系统/解码器处理。</string>
+    <string name="settings_subtitle_size">字号</string>
+    <string name="settings_subtitle_small">小</string>
+    <string name="settings_subtitle_normal">标准</string>
+    <string name="settings_subtitle_large">大</string>
+    <string name="settings_subtitle_huge">特大</string>
+    <string name="settings_subtitle_note">只调整字号；字幕自带的字体、颜色、底色与描边保持不变。带特效的字幕（ASS/SSA）不调整。进入播放页后生效。</string>
+    <string name="settings_source_count">%1$d 个</string>
+    <string name="settings_scan_media_store">扫描系统媒体库</string>
+    <string name="settings_pick_folder">指定文件夹…</string>
+    <string name="settings_folder_label">文件夹 · %1$s</string>
+    <string name="settings_remove_folder">移除本地文件夹</string>
+    <string name="settings_tmdb_token">TMDB 凭据</string>
+    <string name="settings_tmdb_token_hint">API Read Access Token 或 API Key</string>
+    <string name="settings_subtitle_api_key">OpenSubtitles API Key</string>
+    <string name="settings_subtitle_user">账号</string>
+    <string name="settings_subtitle_pass">密码</string>
+    <string name="settings_item_count">影片数</string>
+    <string name="settings_clear_library">清空媒体库</string>
+    <string name="settings_version">版本</string>
+    <string name="settings_logs">运行日志</string>
+    <string name="settings_capabilities">播放能力 / 诊断</string>
+    <string name="settings_check_update">检查更新</string>
+    <string name="settings_checking">检查中…</string>
+    <string name="settings_up_to_date">已是最新版本</string>
+    <string name="settings_update_available">发现新版本 %1$s</string>
+    <string name="settings_download_update">下载新版本</string>
+    <string name="settings_confirm">确定</string>
+
+    <!-- 数据源页 -->
+    <string name="sources_title">数据源</string>
+    <string name="sources_add">添加数据源</string>
+    <string name="sources_empty">暂无数据源</string>
+    <string name="sources_credential_broken">凭据损坏</string>
+    <string name="sources_delete_title">删除数据源</string>
+    <string name="sources_delete_body">将删除「%1$s」的凭据与该源的扫描文件。影响 %2$d 个文件。作品与播放进度会保留。</string>
+    <string name="sources_share_done">分享配置已复制</string>
+    <string name="sources_relogin_hint">凭据无法解密，请编辑并重新填写</string>
+    <string name="source_type_local">本地</string>
+
+    <!-- 播放历史 -->
+    <string name="history_title">播放历史</string>
+    <string name="history_empty">暂无记录</string>
+
+    <!-- 片单 -->
+    <string name="playlists_title">片单</string>
+    <string name="playlists_empty">暂无片单</string>
+    <string name="playlist_empty">片单为空</string>
+    <string name="playlist_new">新建片单</string>
+    <string name="playlist_name">名称</string>
+    <string name="playlist_share">分享片单</string>
+    <string name="playlist_share_done">片单已复制</string>
+    <string name="playlist_delete">删除片单</string>
+    <string name="playlist_remove">移出片单</string>
+    <string name="playlist_removed">已移出片单</string>
+    <string name="playlist_deleted">已删除「%1$s」</string>
+
+    <!-- 浏览页 -->
+    <string name="browse_title">浏览</string>
+    <string name="browse_refresh">刷新</string>
+    <string name="browse_empty">空目录</string>
+    <string name="browse_back_up">返回上级</string>
+    <string name="browse_source_label">源：%1$s</string>
+    <string name="state_loading">加载中…</string>
+
+    <!-- 播放页控件 -->
+    <string name="player_pause">暂停</string>
+    <string name="player_previous">上一集</string>
+    <string name="player_next">下一集</string>
+    <string name="player_menu_group_picture">画面</string>
+    <string name="player_menu_group_tracks">字幕与音轨</string>
+    <string name="player_menu_group_tools">工具</string>
+    <string name="player_audio">音轨</string>
+    <string name="player_subtitle_on">字幕（开）</string>
+    <string name="player_pip">画中画</string>
+    <string name="player_info">详细</string>
+    <string name="player_diagnostics">诊断</string>
+    <string name="player_screenshot">截图</string>
+    <string name="player_subtitle_off">关闭字幕</string>
+    <string name="player_subtitle_local">从本地文件加载…</string>
+    <string name="player_subtitle_search">在线搜索…</string>
+    <string name="player_track_no_decoder">%1$s · 无解码器</string>
+    <string name="player_subtitle_track">字幕轨</string>
+    <string name="player_speed">倍速</string>
+    <string name="player_quality_unsupported">画质：该源不支持</string>
+    <string name="player_quality_fallback">该片源没有此档位，仍为原画</string>
+    <string name="player_info_buffered">缓冲</string>
+    <string name="player_info_bandwidth">实测带宽</string>
+
+    <!-- 详情页 -->
+    <string name="detail_edit_info">修改信息</string>
+    <string name="detail_mark_watched">标记为已看</string>
+    <string name="detail_mark_unwatched">标记为未看</string>
+    <string name="detail_add_to_playlist">加入片单</string>
+    <string name="detail_online_match">在线匹配</string>
+    <string name="match_source_douban">豆瓣</string>
+    <string name="match_douban_empty">豆瓣没有找到匹配</string>
+    <string name="player_info_buffered_value">%1$s（余 %2$s）</string>
 </resources>

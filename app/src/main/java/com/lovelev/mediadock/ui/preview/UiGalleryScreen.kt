@@ -13,22 +13,37 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.lovelev.mediadock.R
 import com.lovelev.mediadock.data.prefs.ListDensity
 import com.lovelev.mediadock.ui.common.EmptyState
+import com.lovelev.mediadock.ui.common.IconAction
 import com.lovelev.mediadock.ui.common.InlineNotice
 import com.lovelev.mediadock.ui.common.NoticeTone
 import com.lovelev.mediadock.ui.common.PageHeader
+import com.lovelev.mediadock.ui.common.PageTopBar
 import com.lovelev.mediadock.ui.common.PosterTile
 import com.lovelev.mediadock.ui.common.SectionHeader
+import com.lovelev.mediadock.ui.common.SettingsChoiceRow
+import com.lovelev.mediadock.ui.common.SettingsDivider
+import com.lovelev.mediadock.ui.common.SettingsRow
+import com.lovelev.mediadock.ui.common.SettingsSection
+import com.lovelev.mediadock.ui.common.SettingsSwitchRow
 import com.lovelev.mediadock.ui.common.StateKind
 import com.lovelev.mediadock.ui.common.StateView
 import com.lovelev.mediadock.ui.theme.AppDensity
@@ -117,6 +132,45 @@ fun UiGalleryScreen(onBack: () -> Unit) {
             text = "当前：${if (density == AppDensity.COMPACT) "紧凑" else "舒适"}（${ListDensity.entries.size} 档）",
             style = MaterialTheme.typography.bodySmall,
         )
+
+        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.labelMedium)
+        PageTopBar(
+            title = stringResource(R.string.settings_title),
+            backLabel = stringResource(R.string.action_back),
+            onBack = onBack,
+        ) {
+            IconAction(
+                icon = Icons.Filled.Add,
+                label = stringResource(R.string.action_add),
+                onClick = {},
+            )
+        }
+        var choice by remember { mutableStateOf(0) }
+        var switchOn by remember { mutableStateOf(true) }
+        SettingsSection(stringResource(R.string.settings_section_appearance)) {
+            SettingsRow(
+                leading = Icons.Filled.Settings,
+                title = stringResource(R.string.settings_density),
+                subtitle = stringResource(R.string.settings_density_comfortable),
+                onClick = {},
+            )
+            SettingsDivider()
+            SettingsChoiceRow(
+                label = stringResource(R.string.settings_accent),
+                options = listOf(
+                    stringResource(R.string.settings_accent_lime),
+                    stringResource(R.string.settings_accent_neutral),
+                ),
+                selectedIndex = choice,
+                onSelect = { choice = it },
+            )
+            SettingsDivider()
+            SettingsSwitchRow(
+                label = stringResource(R.string.settings_scan_media_store),
+                checked = switchOn,
+                onCheckedChange = { switchOn = it },
+            )
+        }
 
         Box(Modifier.height(Space.xxl))
     }

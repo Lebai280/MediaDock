@@ -3069,6 +3069,134 @@ TV 端接口（`open-api-drive.quark.cn`）才是唯一能返回可播放直链�
 
 ---
 
+### 2026-11-28 · 设置类页面、播放页与主要页面按 Astryx 重做（界面验证交用户）
+
+**背景**：用户要求按 Meta Astryx 设计系统重做界面「位置分布与交互」。范围经历两次调整，最终为：
+设置类页面（我的/设置/数据源/历史/片单/浏览）+ 播放页；主要页面（媒体库/收藏/搜索/添加源）只统一内容边距。
+
+**变更**
+- 新增 `ui/common/SettingsUi.kt` 原语：`SettingsSection` / `SettingsRow` / `SettingsValueRow` /
+  `SettingsChoiceRow` / `SettingsSwitchRow` / `PageTopBar` / `IconAction` / `SettingsNote`。
+  行高 ≥48dp、整行一个点击目标、内边距走 `Space` + `LocalAppDensity`；选择项用填充胶囊 + 勾，弃用「● 文字」。
+- 设置类页面：去掉每组带描边的圆角卡片，改为「标题 + 行 + 分隔线」；设置页补顶栏返回；
+  数据源删除收进行尾溢出菜单；历史去掉内层 Scaffold（重复系统栏内边距）与重复播放按钮；
+  片单顶栏收敛为「播放」+ 溢出菜单；浏览页空/错/锁定统一 `StateView`。
+- 播放页：更多菜单改为单菜单分页（画面 / 字幕与音轨 / 工具），画面比例改显式三选一，
+  画质/音轨/字幕/倍速统一勾选；顶栏与底部按钮 48dp；画面比例写入 `PlaybackSettingsStore.aspectMode`。
+- 媒体库 / 收藏 / 搜索 / 添加源：页面左右内容边距统一为 `LocalAppDensity.rowHorizontal`。
+- 详情页：菜单「标记已看/未看」按进度只显示当前可用的一个；菜单文案进 `strings.xml`。
+
+**验证**
+- `testDebugUnitTest`、`designTokenCheck`、`hardcodedStringCheck`（存量 489 → 371）、`assembleRelease` 通过。
+- 真机已核对：设置页顶栏与胶囊选择、数据源行、历史行、片单菜单、播放页分组菜单与画面比例生效。
+- **画面比例持久化未确认**：真机退出重进后菜单仍显示「适应」，待用户复核。
+- 按用户要求，其余界面验证交给用户完成。
+
+**备注**
+- 真机自动化点菜单项必须用 `input swipe x y x y 150`；零时长 `input tap` 会被视频手势层吞掉。
+- 长按海报动作目前只在首页接入，收藏与搜索尚未接入同一契约。
+- 代码未提交。
+
+---
+
+### 2026-11-28 · 真机反馈三项修复（返回掉帧 / 计数 / 分类标签）
+
+**背景**：用户验收上一批界面改动后反馈三点：进入视频详情再返回时动画卡顿；媒体库标题的影片数偏小；
+分类标签数量少、间距偏大，且希望点标签能展开同类全部影片。
+
+**变更**
+- 返回转场：`popEnterTransition` / `popExitTransition` 改为 120ms 纯淡入淡出，去掉横移
+  （详情页内容重，退出时同时重建媒体库网格，叠加位移动画会掉帧）。
+- 媒体库计数：新增 `LibraryViewModel.totalCount`（订阅 `container.library.items` 计数，与设置页同源），
+  不再使用 Paging 的 `itemCount`——后者只统计已加载的页，首屏会偏小。
+- 分类行：类型上限 6 → 12、每类样本 20 → 60；行距收紧（行底 12dp、网格纵向 20dp、横滑间距 8dp）；
+  分类标题整行可点，点开用 `FlowRow` 铺成网格展示该类型全部影片，再点收起（带上下箭头）。
+
+**验证**
+- `testDebugUnitTest`、`designTokenCheck`、`hardcodedStringCheck`（存量 371）、`assembleRelease` 通过。
+- 已装机启动，无崩溃；三项效果待用户验收。
+
+**备注**
+- 分类行依赖 `title_details.genres`，未刮削的影片不会出现在分类里（既有行为）。
+- 展开用非惰性 `FlowRow`，单类上限 60 张，对当前库规模足够。
+
+---
+
+### 2026-11-28 · 首页分类标签改按筛选口径（续）
+
+**背景**：用户反馈首页分类标签太少、每个标签只有一两张封面，希望加入「动漫」等类型标签，与筛选面板一致。
+
+**变更**
+- 新增 `WorksCardSql.limited(filter, limit)` 与 `LibraryQueryRepository.worksFor(filter, limit)`：
+  按任意筛选条件取有界集合。
+- 首页分类行不再从「最近 200 部」样本里分组：先查全库（上限 2000）统计题材频次，
+  再对每个标签走数据库查询取全部作品（每类最多 60 部）；只有 0 部的标签才丢弃。
+- 增加类型标签「动漫 / 综艺」（与筛选面板类型项一致）；题材里的「动画 / 综艺 / 真人秀」
+  已由类型行覆盖，不再重复出行。
+- 常量放 core/data（`LIBRARY_TYPE_TAGS` / `GENRE_TAGS_COVERED_BY_TYPE`），避免界面层新增中文字面量。
+
+**验证**
+- `testDebugUnitTest`、`designTokenCheck`、`hardcodedStringCheck`（存量 371）、`assembleRelease` 通过。
+- 已装机启动，待用户验收。
+
+**备注**
+- 详情页返回卡顿按用户要求暂缓处理。
+- 若某个标签仍只有一两张封面，说明全库中带该题材的作品确实只有这些（未刮削的作品没有题材）。
+
+---
+
+### 2026-11-28 · 豆瓣元数据、SubHD 字幕与播放信息增强
+
+**背景**：用户要求接豆瓣元数据与 SubHD 字幕，并反馈画质切档看起来没有变化，希望在「详细」里看到码率、网速等有效信息。
+
+**变更**
+- 播放信息：诊断监听补 `onBandwidthEstimate`（实时带宽 + 已下载字节）；「详细」新增「缓冲」（含余量）
+  与「实测带宽」；分辨率/码率/编码沿用原有。
+- 画质：地址解析只对夸克源使用档位，非夸克源菜单改为「画质：该源不支持」并禁用；
+  夸克源是否真的换流，以「详细」里显示的分辨率/码率为准。
+- SubHD：新增 `SubHdProvider`（搜索页抓 `/a/<id>`、详情页找下载链接、zip 内取第一个字幕），
+  加入 providers 列表；字幕仓库改为「取第一个已配置的源」，OpenSubtitles 未配置时自动落到 SubHD；
+  在线字幕对话框的源名改为按实际源刷新。
+- 豆瓣：新增 `DoubanClient`（只调公开的 `subject_suggest`，不抓反爬详情页）；详情页「在线匹配」
+  增加 TMDB / 豆瓣 切换，豆瓣结果应用为「片名 + 年份」覆盖（不动 TMDB 详情与海报）。
+
+**验证**
+- `testDebugUnitTest`、`designTokenCheck`、`hardcodedStringCheck`（存量 371）、`assembleRelease` 通过。
+- 已装机启动，待用户验证网络相关功能（豆瓣 / SubHD）。
+
+**备注**
+- 豆瓣详情页需要登录且反爬，未抓取；因此豆瓣匹配只写片名/年份。
+- SubHD 可能要求网页登录或触发风控，失败会给出提示，不自动重试。
+- 画质档位只对夸克源有效；本地 / WebDAV / SMB 的同一文件各档位本就等同。
+
+---
+
+### 2026-11-28 · 夸克画质分档：改走网页端转码接口
+
+**背景**：用户反馈切到 480p 仍是最高画质。核对后发现 TV 端 `method=download` 只返回原画直链，
+`resolution` 参数实际不生效；真正的分档接口是网页端的 `POST /file/v2/play/project`
+（来自 OpenList 的 quark 驱动：body 为 `fid` + `resolutions=low,normal,high,super,2k,4k`
++ `supports=fmp4_av,m3u8,dolby_vision`，返回 `data.video_list[].video_info.url`）。
+
+**变更**
+- `QuarkTvClient.transcodeVariants(fid)`：用 TV 的 access_token 当 Bearer 调网页端转码接口，
+  解析各分档的 URL/宽高/码率；失败返回空列表，不重试。
+- `QuarkPlayback.resolve`：指定档位时先取转码分档，选「不超过目标档的最高一档」；
+  取不到再回退 TV 原画直链。
+- 切档后若新旧地址相同，画质菜单显示「该片源没有此档位，仍为原画」；
+  非夸克源的画质项显示「画质：该源不支持」并禁用。
+- 「详细」新增缓冲与实测带宽（`onBandwidthEstimate`），分辨率/码率照旧，可用来判断是否真的换流。
+
+**验证**
+- `testDebugUnitTest`、`designTokenCheck`、`hardcodedStringCheck`（存量 371）、`assembleRelease` 通过。
+- 已装机；转码接口是否接受 TV token 需真机确认：日志搜 `transcode variants=`。
+
+**备注**
+- 若 `transcode variants=0`，说明网页端接口不接受 TV token；要真正降档需要网页 Cookie 走同一接口
+  （OpenList 的做法），属于新增凭据，待用户确认后再做。
+
+---
+
 ## 8. 待办
 
 ### 8.1 近期任务

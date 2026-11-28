@@ -68,6 +68,20 @@ class DiagnosticsAnalyticsListener(
         }
     }
 
+    override fun onBandwidthEstimate(
+        eventTime: AnalyticsListener.EventTime,
+        elapsedMs: Int,
+        totalBytesLoaded: Long,
+        bitrateEstimate: Long,
+    ) {
+        store.update {
+            it.copy(
+                bytesLoaded = totalBytesLoaded.takeIf { v -> v > 0 },
+                bandwidthEstimate = bitrateEstimate.takeIf { v -> v > 0 },
+            )
+        }
+    }
+
     override fun onRenderedFirstFrame(
         eventTime: AnalyticsListener.EventTime,
         output: Any,

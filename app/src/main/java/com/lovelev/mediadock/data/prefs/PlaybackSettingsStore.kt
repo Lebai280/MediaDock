@@ -85,6 +85,13 @@ class PlaybackSettingsStore(context: Context) {
         prefs.edit().putString(KEY_QUALITY, quality.name).apply()
     }
 
+    /** 画面比例：0 适应 / 1 裁剪 / 2 拉伸，与 AspectRatioFrameLayout 的 RESIZE_MODE 顺序一致。 */
+    fun aspectMode(): Int = prefs.getInt(KEY_ASPECT, 0).coerceIn(0, 2)
+
+    fun setAspectMode(index: Int) {
+        prefs.edit().putInt(KEY_ASPECT, index.coerceIn(0, 2)).apply()
+    }
+
     private companion object {
         const val KEY_REFRESH = "refresh_matching"
         const val KEY_CHANNELS = "audio_channel_cap"
@@ -92,6 +99,7 @@ class PlaybackSettingsStore(context: Context) {
         const val KEY_DENSITY = "list_density"
         const val KEY_ACCENT = "accent_choice"
         const val KEY_QUALITY = "stream_quality"
+        const val KEY_ASPECT = "player_aspect"
     }
 }
 

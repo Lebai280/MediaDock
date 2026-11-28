@@ -45,6 +45,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -72,6 +73,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,6 +84,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
+import com.lovelev.mediadock.R
 import com.lovelev.mediadock.core.model.BadgeSupport
 import com.lovelev.mediadock.ui.common.pressScale
 import com.lovelev.mediadock.ui.common.rememberHapticTick
@@ -101,6 +104,9 @@ import com.lovelev.mediadock.ui.formatClock
 import com.lovelev.mediadock.ui.formatDurationWords
 import com.lovelev.mediadock.ui.formatSize
 import java.util.Locale
+
+/** 看完的判定与海报进度条一致：过了片尾就算看完。 */
+private const val WATCHED_THRESHOLD = 0.92f
 
 /**
  * **详情页是「海报 + 它自己的颜色延伸」的一整块面，不能看着割裂成两块。**
@@ -419,6 +425,9 @@ fun DetailScreen(
             vm = vm,
             targetPath = playPath,
             targetDurationMs = progress[playPath]?.durationMs ?: progress[target.path]?.durationMs,
+            watched = progress[playPath]?.let { p ->
+                p.durationMs > 0L && p.positionMs >= p.durationMs * WATCHED_THRESHOLD
+            } ?: false,
             paths = entries.map { it.path },
             isTv = isSeries,
             onBack = onBack,
@@ -573,6 +582,7 @@ private fun BoxScope.TopBar(
     vm: DetailViewModel,
     targetPath: String,
     targetDurationMs: Long?,
+    watched: Boolean,
     paths: List<String>,
     isTv: Boolean,
     onBack: () -> Unit,
@@ -591,35 +601,48 @@ private fun BoxScope.TopBar(
             .padding(start = 12.dp, end = 12.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "返回", onBack)
+        RoundIconButton(
+            Icons.AutoMirrored.Filled.ArrowBack,
+            stringResource(R.string.action_back),
+            onBack,
+        )
         Spacer(Modifier.weight(1f))
         Box {
-            RoundIconButton(Icons.Filled.MoreVert, "更多操作") { menuOpen = true }
+            RoundIconButton(
+                Icons.Filled.MoreVert,
+                stringResource(R.string.action_more),
+            ) { menuOpen = true }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("修改信息") },
+                    text = { Text(stringResource(R.string.detail_edit_info)) },
                     onClick = { menuOpen = false; editing = true },
                 )
+                HorizontalDivider()
+                // 「已看/未看」只留当前可用的那一个：同时列出必有一个是空操作
+                if (watched) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.detail_mark_unwatched)) },
+                        onClick = {
+                            menuOpen = false
+                            vm.setWatched(targetPath, 0L, watched = false)
+                        },
+                    )
+                } else {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.detail_mark_watched)) },
+                        onClick = {
+                            menuOpen = false
+                            vm.setWatched(targetPath, targetDurationMs ?: 0L, watched = true)
+                        },
+                    )
+                }
+                HorizontalDivider()
                 DropdownMenuItem(
-                    text = { Text("标记为已看") },
-                    onClick = {
-                        menuOpen = false
-                        vm.setWatched(targetPath, targetDurationMs ?: 0L, watched = true)
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("标记为未看") },
-                    onClick = {
-                        menuOpen = false
-                        vm.setWatched(targetPath, 0L, watched = false)
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("加入片单") },
+                    text = { Text(stringResource(R.string.detail_add_to_playlist)) },
                     onClick = { menuOpen = false; addingToList = true },
                 )
                 DropdownMenuItem(
-                    text = { Text("在线匹配") },
+                    text = { Text(stringResource(R.string.detail_online_match)) },
                     onClick = { menuOpen = false; matching = true },
                 )
             }
@@ -736,6 +759,8 @@ private fun MatchDialog(
     onDismiss: () -> Unit,
 ) {
     var query by remember(item.path) { mutableStateOf(item.parsedTitle) }
+    var source by remember(item.path) { mutableStateOf(0) }
+    val searching = if (source == 0) vm.matchBusy else vm.doubanBusy
 
     LaunchedEffect(Unit) {
         if (vm.matchCandidates.isEmpty()) {
@@ -789,18 +814,39 @@ private fun MatchDialog(
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
+                    val busy = searching
                     Button(
-                        onClick = { vm.searchMatches(query, item.year, isTv) },
-                        enabled = query.isNotBlank() && !vm.matchBusy,
+                        onClick = {
+                            if (source == 0) {
+                                vm.searchMatches(query, item.year, isTv)
+                            } else {
+                                vm.searchDouban(query)
+                            }
+                        },
+                        enabled = query.isNotBlank() && !busy,
                     ) {
-                        Text(if (vm.matchBusy) "搜索中" else "搜索")
+                        Text(if (busy) "搜索中" else "搜索")
                     }
                 }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = source == 0,
+                        onClick = { source = 0 },
+                        label = { Text("TMDB") },
+                    )
+                    FilterChip(
+                        selected = source == 1,
+                        onClick = { source = 1 },
+                        label = { Text(stringResource(R.string.match_source_douban)) },
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
-                if (vm.matchBusy) {
+                if (searching) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
-                vm.notice?.takeIf { vm.matchCandidates.isEmpty() }?.let {
+                vm.notice?.takeIf {
+                    vm.matchCandidates.isEmpty() && vm.doubanCandidates.isEmpty()
+                }?.let {
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodySmall,
@@ -808,7 +854,46 @@ private fun MatchDialog(
                         modifier = Modifier.padding(vertical = 6.dp),
                     )
                 }
+                if (source == 1 && vm.doubanEmpty && !searching) {
+                    Text(
+                        text = stringResource(R.string.match_douban_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 6.dp),
+                    )
+                }
                 LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    if (source == 1) {
+                        items(vm.doubanCandidates, key = { it.id }) { subject ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        vm.applyDouban(paths, subject)
+                                        onDismiss()
+                                    }
+                                    .padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = subject.title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    subject.year?.let {
+                                        Text(
+                                            text = it.toString(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                            HorizontalDivider()
+                        }
+                    } else {
                     items(vm.matchCandidates, key = { it.tmdbId }) { match ->
                         Row(
                             modifier = Modifier
@@ -860,6 +945,7 @@ private fun MatchDialog(
                             }
                         }
                         HorizontalDivider()
+                    }
                     }
                 }
             }
